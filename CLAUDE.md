@@ -77,4 +77,4 @@ Never convert a setting between grinder models. A stored setting means dial rota
 
 ## Releases
 
-A version bump touches `app.json` (`version` and `android.versionCode`), `package.json` and its lockfile, `APP_VERSION` in `constants/defaults.ts`, and the release links in `README.md`. Tags are `vX.Y.Z`.
+A version bump touches `app.json` (`version` and `android.versionCode`), `package.json` and its lockfile, `APP_VERSION` in `constants/defaults.ts`, and the release links in `README.md` and `README.id.md`, which mirror each other section by section. Tags are `vX.Y.Z`.
