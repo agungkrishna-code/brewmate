@@ -1,22 +1,12 @@
-import { Platform, type TextStyle } from 'react-native';
+import type { TextStyle } from 'react-native';
 
 /**
  * Brewmate design tokens.
  *
- * Tactile precision-instrument system: warm alabaster/stone in light mode,
- * deep matte charcoal in dark mode, with a single muted copper-amber accent
- * reserved for active states and primary brewing controls.
+ * Neutral ground and ink controls. Colour belongs to content: every recipe and
+ * coffee carries its own label colour (`constants/label-colors.ts`), so buttons,
+ * tabs and selection stay ink and never compete with it.
  */
-
-export const Palette = {
-  stone: '#F4F1EB',
-  alabaster: '#FAF8F4',
-  obsidian: '#1C1917',
-  charcoal: '#131110',
-  instrument: '#1A1715',
-  copper: '#A66334',
-  copperBright: '#C98A56',
-} as const;
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -42,14 +32,10 @@ export interface AppTheme {
   primary: string;
   onPrimary: string;
   primarySoft: string;
-  /** Single muted copper-amber hardware accent. */
+  /** Ink for active states, links and primary controls. */
   accent: string;
   accentSoft: string;
   onAccent: string;
-  /** @deprecated Alias for `accent` retained for compatibility. */
-  gold: string;
-  /** @deprecated Alias for `accentSoft` retained for compatibility. */
-  goldSoft: string;
   border: string;
   borderStrong: string;
   danger: string;
@@ -66,116 +52,92 @@ export interface AppTheme {
 export const Themes: Record<ThemeMode, AppTheme> = {
   light: {
     mode: 'light',
-    bg: '#F4F1EB',
-    bgSubtle: '#EAE5DC',
-    surface: '#FAF8F4',
+    bg: '#F1F3F1',
+    bgSubtle: '#E9ECE9',
+    surface: '#FFFFFF',
     surfaceRaised: '#FFFFFF',
-    surfaceSunken: '#ECE7DE',
-    text: '#1C1917',
-    textMuted: '#57534E',
-    textFaint: '#6B655E',
-    primary: '#231F1D',
-    onPrimary: '#FAF8F4',
-    primarySoft: '#EAE4DA',
-    accent: '#A66334',
-    accentSoft: '#F2E6DC',
-    onAccent: '#FAF8F4',
-    gold: '#A66334',
-    goldSoft: '#F2E6DC',
-    border: '#DCD6CC',
-    borderStrong: '#C5BDB0',
-    danger: '#A8382B',
-    dangerSoft: '#F5E2DF',
-    success: '#3F6A47',
+    surfaceSunken: '#E9ECE9',
+    text: '#16181A',
+    textMuted: '#50565A',
+    textFaint: '#5E6468',
+    primary: '#16181A',
+    onPrimary: '#FFFFFF',
+    primarySoft: '#DFE4E0',
+    accent: '#16181A',
+    accentSoft: '#DFE4E0',
+    onAccent: '#FFFFFF',
+    border: '#DDE1DD',
+    borderStrong: '#7C8387',
+    danger: '#B3261E',
+    dangerSoft: '#F9E3E1',
+    success: '#2F6B3F',
     switchThumb: '#FFFFFF',
-    shadow: '#1C1917',
-    tabBar: '#FAF8F4',
-    tabInactive: '#6B655E',
-    overlay: 'rgba(24, 21, 18, 0.48)',
+    shadow: '#16181A',
+    tabBar: '#FFFFFF',
+    tabInactive: '#50565A',
+    overlay: 'rgba(18, 20, 21, 0.52)',
   },
   dark: {
     mode: 'dark',
-    bg: '#131110',
-    bgSubtle: '#1A1715',
-    surface: '#1E1B18',
-    surfaceRaised: '#26221E',
-    surfaceSunken: '#161311',
-    text: '#F2EFE9',
-    textMuted: '#B5AEA5',
-    textFaint: '#918A81',
-    primary: '#F2EFE9',
-    onPrimary: '#131110',
-    primarySoft: '#292420',
-    accent: '#C98A56',
-    accentSoft: '#2D2219',
-    onAccent: '#131110',
-    gold: '#C98A56',
-    goldSoft: '#2D2219',
-    border: '#2E2925',
-    borderStrong: '#443D37',
-    danger: '#E07B6E',
-    dangerSoft: '#341F1C',
-    success: '#7FA883',
-    switchThumb: '#F5F2EC',
+    bg: '#121415',
+    bgSubtle: '#181B1C',
+    surface: '#1B1E1F',
+    surfaceRaised: '#262A2B',
+    surfaceSunken: '#262A2B',
+    text: '#F1F3F1',
+    textMuted: '#B3B9BB',
+    textFaint: '#959C9F',
+    primary: '#F1F3F1',
+    onPrimary: '#16181A',
+    primarySoft: '#2F3435',
+    accent: '#F1F3F1',
+    accentSoft: '#2F3435',
+    onAccent: '#16181A',
+    border: '#2C3132',
+    borderStrong: '#737B7E',
+    danger: '#F2938A',
+    dangerSoft: '#3A1F1D',
+    success: '#8CC49A',
+    switchThumb: '#FFFFFF',
     shadow: '#000000',
-    tabBar: '#1A1715',
-    tabInactive: '#918A81',
+    tabBar: '#1B1E1F',
+    tabInactive: '#B3B9BB',
     overlay: 'rgba(0, 0, 0, 0.68)',
   },
 };
 
-/**
- * Instrument dark surface used for hero readouts and the active brewing timer.
- * Unified matte charcoal across both light and dark themes with WCAG-AA
- * verified text tokens.
- */
-export const BrandSurface = {
-  bg: '#1A1715',
-  bgDeep: '#12100E',
-  surface: '#26221E',
-  text: '#F5F2EC',
-  muted: '#B8B0A6',
-  faint: '#968E84',
-  line: 'rgba(245, 242, 236, 0.12)',
-  border: 'rgba(245, 242, 236, 0.16)',
-  accent: '#C98A56',
-  onAccent: '#131110',
-} as const;
-
+/** Embedded by the expo-font plugin in app.json; the family is the file name. */
 export const FontFamily = {
-  serif: Platform.select({ android: 'serif', ios: 'Georgia', default: 'serif' }),
-  sans: Platform.select({ android: 'sans-serif', ios: 'System', default: 'sans-serif' }),
-  sansMedium: Platform.select({
-    android: 'sans-serif-medium',
-    ios: 'System',
-    default: 'sans-serif',
-  }),
-  mono: Platform.select({ android: 'monospace', ios: 'Menlo', default: 'monospace' }),
+  label: 'ArchivoLabel-Bold',
+  sans: 'Archivo-Regular',
+  sansMedium: 'Archivo-Medium',
+  sansStrong: 'Archivo-SemiBold',
 } as const;
 
 export const Typography = {
   display: {
-    fontFamily: FontFamily.serif,
-    fontSize: 32,
-    lineHeight: 38,
+    fontFamily: FontFamily.label,
+    fontSize: 30,
+    lineHeight: 36,
     letterSpacing: -0.5,
   } satisfies TextStyle,
   h1: {
-    fontFamily: FontFamily.serif,
+    fontFamily: FontFamily.label,
     fontSize: 25,
-    lineHeight: 31,
-    letterSpacing: -0.3,
+    lineHeight: 30,
+    letterSpacing: -0.4,
   } satisfies TextStyle,
   h2: {
-    fontFamily: FontFamily.serif,
-    fontSize: 20,
-    lineHeight: 26,
+    fontFamily: FontFamily.label,
+    fontSize: 19,
+    lineHeight: 25,
     letterSpacing: -0.2,
   } satisfies TextStyle,
   h3: {
-    fontFamily: FontFamily.sansMedium,
+    fontFamily: FontFamily.label,
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 21,
+    letterSpacing: -0.1,
   } satisfies TextStyle,
   body: {
     fontFamily: FontFamily.sans,
@@ -183,66 +145,53 @@ export const Typography = {
     lineHeight: 22,
   } satisfies TextStyle,
   bodyStrong: {
-    fontFamily: FontFamily.sansMedium,
+    fontFamily: FontFamily.sansStrong,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 21,
   } satisfies TextStyle,
   small: {
     fontFamily: FontFamily.sans,
-    fontSize: 13.5,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
   } satisfies TextStyle,
   caption: {
     fontFamily: FontFamily.sans,
-    fontSize: 12,
-    lineHeight: 16,
-  } satisfies TextStyle,
-  /** Clean sentence-case form and table field label. */
-  fieldLabel: {
-    fontFamily: FontFamily.sansMedium,
     fontSize: 12.5,
     lineHeight: 17,
   } satisfies TextStyle,
-  /** Compact instrument dial header (uppercase reserved strictly for small readouts). */
-  label: {
+  /** Form and table field label. */
+  fieldLabel: {
     fontFamily: FontFamily.sansMedium,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 1.05,
-    textTransform: 'uppercase',
+    fontSize: 13,
+    lineHeight: 18,
   } satisfies TextStyle,
-  /** Tabular numeric readout variants so numbers align without layout jitter. */
+  /** Numeric readouts: tabular so digits align and never jitter. */
   metricHero: {
-    fontFamily: FontFamily.sansMedium,
-    fontSize: 32,
-    lineHeight: 36,
-    letterSpacing: -0.6,
+    fontFamily: FontFamily.label,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
   } satisfies TextStyle,
   metric: {
-    fontFamily: FontFamily.sansMedium,
+    fontFamily: FontFamily.label,
     fontSize: 20,
-    lineHeight: 25,
+    lineHeight: 26,
     letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
   } satisfies TextStyle,
   metricSmall: {
-    fontFamily: FontFamily.sansMedium,
+    fontFamily: FontFamily.sansStrong,
     fontSize: 14,
     lineHeight: 20,
     fontVariant: ['tabular-nums'],
   } satisfies TextStyle,
-  mono: {
-    fontFamily: FontFamily.mono,
-    fontSize: 14,
-    lineHeight: 20,
-    fontVariant: ['tabular-nums'],
-  } satisfies TextStyle,
-  monoLarge: {
-    fontFamily: FontFamily.mono,
-    fontSize: 60,
-    lineHeight: 66,
-    letterSpacing: -1.5,
+  /** The scale target on the brewing timer, read from an arm's length away. */
+  target: {
+    fontFamily: FontFamily.label,
+    fontSize: 96,
+    lineHeight: 104,
+    letterSpacing: -3,
     fontVariant: ['tabular-nums'],
   } satisfies TextStyle,
 } as const;
@@ -259,12 +208,18 @@ export const Spacing = {
 } as const;
 
 export const Radius = {
-  xs: 4,
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 18,
+  xs: 6,
+  sm: 10,
+  md: 16,
+  lg: 22,
+  xl: 28,
   pill: 999,
 } as const;
 
 export const TouchTarget = 48;
+
+/** Durations in ms. Motion marks a change of state, never decoration. */
+export const Motion = {
+  press: 120,
+  change: 220,
+} as const;

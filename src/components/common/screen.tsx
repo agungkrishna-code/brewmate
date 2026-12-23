@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -11,11 +11,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Radius, Spacing, TouchTarget } from '@/constants/theme';
-import { useHaptics } from '@/hooks/use-haptics';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTranslation } from '@/hooks/use-language';
+import type { LabelTone } from '@/hooks/use-label';
 import { useTheme } from '@/hooks/use-theme';
-import { AppIcon } from './icon';
+import { IconButton } from './button';
 import { AppText } from './text';
 
 interface ScreenProps {
@@ -27,6 +27,8 @@ interface ScreenProps {
   style?: StyleProp<ViewStyle>;
   /** Fixed footer rendered outside the scroll view (e.g. a primary action). */
   footer?: ReactNode;
+  /** Colours the status bar area to match a `LabelHeader` at the top. */
+  label?: LabelTone;
 }
 
 export function Screen({
@@ -36,6 +38,7 @@ export function Screen({
   contentStyle,
   style,
   footer,
+  label,
 }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -64,7 +67,9 @@ export function Screen({
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[{ flex: 1, backgroundColor: theme.bg }, style]}>
-      <View style={{ height: insets.top }} />
+      {/* Every screen sets its own bar style: the one mounted last wins. */}
+      <StatusBar style={(label ? label.isDark : theme.mode === 'dark') ? 'light' : 'dark'} />
+      <View style={{ height: insets.top, backgroundColor: label?.bg }} />
       {content}
       {footer ? (
         <View
@@ -77,14 +82,40 @@ export function Screen({
   );
 }
 
-interface StackScreenProps extends Omit<ScreenProps, 'children'> {
+interface LabelHeaderProps {
+  label: LabelTone;
+  children: ReactNode;
+  /** Actions on the right of the back button. */
+  actions?: ReactNode;
+}
+
+/** Full-width header in a recipe's or coffee's colour. Pair with `Screen label`. */
+export function LabelHeader({ label, children, actions }: LabelHeaderProps) {
+  const { t } = useTranslation();
+  return (
+    <View style={[styles.labelHeader, { backgroundColor: label.bg }]}>
+      <View style={styles.navRow}>
+        <IconButton
+          icon="chevron-left"
+          label={t.common.back}
+          labelTone={label}
+          onPress={() => router.back()}
+          haptic="selection"
+        />
+        <View style={styles.flex} />
+        {actions}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+interface StackScreenProps extends Omit<ScreenProps, 'children' | 'label'> {
   title: string;
   subtitle?: string;
   children: ReactNode;
   right?: ReactNode;
   onBack?: () => void;
-  /** Shows a serif title under the back row. */
-  largeTitle?: boolean;
 }
 
 export function StackScreen({
@@ -93,50 +124,30 @@ export function StackScreen({
   children,
   right,
   onBack,
-  scroll = true,
-  padded = true,
-  contentStyle,
-  footer,
-  largeTitle = true,
+  ...screen
 }: StackScreenProps) {
-  const theme = useTheme();
-  const haptics = useHaptics();
   const { t } = useTranslation();
 
   return (
-    <Screen scroll={scroll} padded={padded} contentStyle={contentStyle} footer={footer}>
+    <Screen {...screen}>
       <View style={styles.navRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.common.back}
-          hitSlop={6}
+        <IconButton
+          icon="chevron-left"
+          label={t.common.back}
           onPress={onBack ?? (() => router.back())}
-          onPressIn={() => haptics.fire('selection')}
-          style={({ pressed }) => [
-            styles.backButton,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              opacity: pressed ? 0.65 : 1,
-            },
-          ]}>
-          <AppIcon name="chevron-left" size={20} color={theme.text} />
-        </Pressable>
-        <View style={styles.navSpacer} />
-        {right}
+          haptic="selection"
+        />
+        <View style={styles.flex} />
+        {right ? <View>{right}</View> : null}
       </View>
-
-      {largeTitle ? (
-        <View style={[styles.titleBlock, { borderBottomColor: theme.border }]}>
-          <AppText variant="h1">{title}</AppText>
-          {subtitle ? (
-            <AppText variant="small" tone="muted" style={styles.subtitle}>
-              {subtitle}
-            </AppText>
-          ) : null}
-        </View>
-      ) : null}
-
+      <View style={styles.titleBlock}>
+        <AppText variant="display">{title}</AppText>
+        {subtitle ? (
+          <AppText variant="small" tone="muted" style={styles.subtitle}>
+            {subtitle}
+          </AppText>
+        ) : null}
+      </View>
       {children}
     </Screen>
   );
@@ -145,26 +156,14 @@ export function StackScreen({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   padded: { paddingHorizontal: Spacing.lg },
-  navRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: Spacing.md,
-    minHeight: TouchTarget,
+  navRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingTop: Spacing.md },
+  labelHeader: {
+    marginHorizontal: -Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.xxl,
+    borderBottomLeftRadius: Radius.xl,
+    borderBottomRightRadius: Radius.xl,
   },
-  navSpacer: { flex: 1 },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleBlock: {
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.lg,
-    marginBottom: Spacing.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  titleBlock: { paddingTop: Spacing.lg, paddingBottom: Spacing.xl },
   subtitle: { marginTop: Spacing.xs },
 });

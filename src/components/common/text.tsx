@@ -9,7 +9,6 @@ export type TextTone =
   | 'faint'
   | 'primary'
   | 'accent'
-  | 'gold'
   | 'inverse'
   | 'danger';
 
@@ -39,7 +38,6 @@ export function AppText({
     faint: theme.textFaint,
     primary: theme.primary,
     accent: theme.accent,
-    gold: theme.accent,
     inverse: theme.onPrimary,
     danger: theme.danger,
   };

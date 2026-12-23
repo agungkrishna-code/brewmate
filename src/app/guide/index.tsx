@@ -1,8 +1,10 @@
 import { AppIcon, type IconName } from '@/components/common/icon';
+import { LabelTile } from '@/components/common/label-card';
 import { StackScreen } from '@/components/common/screen';
 import { Badge, SectionHeader } from '@/components/common/section';
 import { AppText } from '@/components/common/text';
 import { getGuideArticles } from '@/constants/guide';
+import { LABEL_COLORS } from '@/constants/label-colors';
 import { Radius, Spacing } from '@/constants/theme';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
@@ -41,7 +43,7 @@ export default function GuideScreen() {
           styles.quickCard,
           { backgroundColor: theme.surface, borderColor: theme.border },
         ]}>
-        <AppText variant="label" tone="accent">
+        <AppText variant="h3">
           {t.guide.oneCupRef}
         </AppText>
         <View style={[styles.quickRow, { borderColor: theme.border }]}>
@@ -77,13 +79,13 @@ export default function GuideScreen() {
                   opacity: pressed ? 0.72 : 1,
                 },
               ]}>
-              <View style={[styles.iconWrap, { backgroundColor: theme.surfaceSunken }]}>
+              <LabelTile label={LABEL_COLORS[index % LABEL_COLORS.length]}>
                 <AppIcon
                   name={ARTICLE_ICONS[article.slug] ?? 'book-open'}
-                  size={17}
-                  color={theme.accent}
+                  size={22}
+                  color={LABEL_COLORS[index % LABEL_COLORS.length].text}
                 />
-              </View>
+              </LabelTile>
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{article.title}</AppText>
                 <AppText variant="caption" tone="muted" style={styles.summary}>
@@ -138,20 +140,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   quickFact: { flex: 1, gap: 2 },
-  section: { marginTop: Spacing.xxl },
+  section: { marginTop: Spacing.xxxl },
   list: { borderWidth: 1, borderRadius: Radius.md, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
     padding: Spacing.md,
-  },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   summary: { marginTop: 2 },
   footnote: { marginTop: Spacing.md },

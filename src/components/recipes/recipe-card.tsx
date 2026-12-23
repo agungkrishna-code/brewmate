@@ -1,144 +1,102 @@
 import type { BrewRecipeSummary } from '@/types';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useHaptics } from '@/hooks/use-haptics';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { localizeStarterRecipe } from '@/constants/defaults';
 import { Radius, Spacing } from '@/constants/theme';
+import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
-import { useTheme } from '@/hooks/use-theme';
+import { buildTimeline } from '@/services/brewing/timeline';
 import { formatDuration, formatRatio, formatWeight } from '@/utils/formatting';
+import { PourProfile } from '../brewing/pour-profile';
 import { AppIcon } from '../common/icon';
-import { Badge } from '../common/section';
+import { PressableScale } from '../common/pressable-scale';
 import { AppText } from '../common/text';
 
 interface RecipeCardProps {
   recipe: BrewRecipeSummary;
   onPress: () => void;
-  /** Horizontal layout for a short list on the dashboard. */
+  /** Narrow card for the horizontal list on the dashboard. */
   compact?: boolean;
 }
 
 export function RecipeCard({ recipe: rawRecipe, onPress, compact }: RecipeCardProps) {
-  const theme = useTheme();
-  const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const recipe = localizeStarterRecipe(rawRecipe, lang);
-  const totalWater = recipe.totalWaterG;
+  const label = useLabel(recipe.labelColor);
+  const timeline = useMemo(() => buildTimeline(recipe.steps), [recipe.steps]);
+  const amounts = `${formatWeight(recipe.coffeeDoseG, true)} · ${formatRatio(recipe.ratio)}`;
+  const outcome = `${formatWeight(recipe.totalWaterG, true)} · ${formatDuration(recipe.targetTimeS)}`;
+  const star = recipe.isFavorite ? (
+    <AppIcon name="star" size={16} color={label.text} filled />
+  ) : null;
 
   if (compact) {
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={recipe.name}
+      <PressableScale
+        accessibilityLabel={t.recipes.cardA11y(recipe.name)}
         onPress={onPress}
-        onPressIn={() => haptics.fire('selection')}
-        style={({ pressed }) => [
-          styles.compact,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}>
-        <View style={styles.compactTop}>
-          <AppText variant="caption" tone="faint" tabular>
-            {formatRatio(recipe.ratio)}
-          </AppText>
-          {recipe.isFavorite ? (
-            <AppIcon name="star" size={13} color={theme.accent} filled />
-          ) : null}
-        </View>
-        <AppText variant="h3" numberOfLines={2} style={styles.compactTitle}>
+        style={[styles.compact, { backgroundColor: label.bg }]}>
+        <PourProfile stages={timeline} label={label} height={56} />
+        <AppText variant="h3" color={label.text} numberOfLines={2} style={styles.compactTitle}>
           {recipe.name}
         </AppText>
-        <AppText variant="caption" tone="muted" tabular>
-          {formatWeight(recipe.coffeeDoseG, true)} → {formatWeight(totalWater, true)}
+        <AppText variant="caption" color={label.muted} tabular>
+          {amounts}
         </AppText>
-        <AppText variant="caption" tone="faint" tabular>
-          {formatDuration(recipe.targetTimeS)}
+        <AppText variant="caption" color={label.muted} tabular>
+          {outcome}
         </AppText>
-      </Pressable>
+      </PressableScale>
     );
   }
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PressableScale
       accessibilityLabel={t.recipes.cardA11y(recipe.name)}
       onPress={onPress}
-      onPressIn={() => haptics.fire('selection')}
-      style={({ pressed }) => [
-        styles.card,
-        {
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-          opacity: pressed ? 0.88 : 1,
-        },
-      ]}>
-      <View style={styles.body}>
-        <View style={styles.titleRow}>
-          <AppText variant="h3" numberOfLines={1} style={styles.flex}>
-            {recipe.name}
-          </AppText>
-          {recipe.isStarter ? <Badge label={t.recipes.starterBadge} /> : null}
-        </View>
-        {recipe.description ? (
-          <AppText variant="caption" tone="muted" numberOfLines={2}>
-            {recipe.description}
-          </AppText>
-        ) : null}
-        <View style={styles.metaRow}>
-          <AppText variant="caption" tone="faint" tabular>
-            {formatWeight(recipe.coffeeDoseG, true)} · {formatRatio(recipe.ratio)} ·{' '}
-            {formatWeight(totalWater, true)}
-          </AppText>
-          <AppText variant="caption" tone="faint" tabular>
-            {formatDuration(recipe.targetTimeS)}
-          </AppText>
-        </View>
+      style={[styles.card, { backgroundColor: label.bg }]}>
+      <View style={styles.titleRow}>
+        <AppText variant="h2" color={label.text} numberOfLines={2} style={styles.flex}>
+          {recipe.name}
+        </AppText>
+        {star}
       </View>
-      <View style={styles.trailing}>
-        {recipe.isFavorite ? (
-          <AppIcon name="star" size={14} color={theme.accent} filled />
-        ) : (
-          <AppIcon name="chevron-right" size={16} color={theme.textFaint} />
-        )}
+      {recipe.description ? (
+        <AppText variant="small" color={label.muted} numberOfLines={2}>
+          {recipe.description}
+        </AppText>
+      ) : null}
+      <View style={styles.bottomRow}>
+        <View style={styles.flex}>
+          <AppText variant="metricSmall" color={label.text}>
+            {amounts}
+          </AppText>
+          <AppText variant="metricSmall" color={label.text}>
+            {outcome}
+          </AppText>
+          {recipe.isStarter ? (
+            <AppText variant="caption" color={label.muted}>
+              {t.recipes.starterBadge}
+            </AppText>
+          ) : null}
+        </View>
+        <PourProfile stages={timeline} label={label} height={64} style={styles.profile} />
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.md,
-    gap: Spacing.md,
-  },
-  body: { flex: 1, gap: 4 },
+  card: { borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  metaRow: {
+  bottomRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 2,
+    alignItems: 'flex-end',
+    gap: Spacing.lg,
+    marginTop: Spacing.sm,
   },
-  trailing: { justifyContent: 'center' },
-  compact: {
-    width: 168,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    padding: Spacing.md,
-    gap: 4,
-  },
-  compactTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 2,
-  },
-  compactTitle: { fontSize: 15, lineHeight: 20 },
+  profile: { width: '46%' },
+  compact: { width: 176, borderRadius: Radius.lg, padding: Spacing.lg },
+  compactTitle: { marginTop: Spacing.md, marginBottom: Spacing.xs },
   flex: { flex: 1 },
 });

@@ -1,6 +1,6 @@
 import { IconButton } from '@/components/common/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-state';
-import { AppIcon } from '@/components/common/icon';
+import { GuideLink } from '@/components/common/guide-link';
 import { Screen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { AppText } from '@/components/common/text';
@@ -8,22 +8,20 @@ import { GrinderCard } from '@/components/grinder/grinder-card';
 import { GrindSettingRow } from '@/components/grinder/grind-setting-row';
 import { GrindSettingSheet } from '@/components/grinder/grind-setting-sheet';
 import { getDisclaimers } from '@/constants/defaults';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useDialog } from '@/contexts/dialog-context';
 import { useDatabase, useFocusedQuery } from '@/hooks/use-database';
-import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
-import { useTheme } from '@/hooks/use-theme';
 import { listBeans } from '@/services/beans';
 import { deleteGrindSetting, listGrindSettings, listGrinders } from '@/services/grinders';
 import { listRecipeSummaries } from '@/services/recipes';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 export default function GrinderScreen() {
   const db = useDatabase();
-  const theme = useTheme();
-  const haptics = useHaptics();
+  const dialog = useDialog();
   const { lang, t } = useTranslation();
   const disclaimers = getDisclaimers(lang);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -49,21 +47,15 @@ export default function GrinderScreen() {
     return map;
   }, [settings]);
 
-  const confirmDelete = (id: string) => {
-    Alert.alert(t.grinder.deleteSettingTitle, t.grinder.deleteSettingMsg, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: async () => {
-          // Confirmation of a destructive action: the delete only lands
-          // here, after the user has confirmed the alert.
-          haptics.fire('heavy');
-          await deleteGrindSetting(db, id);
-          reload();
-        },
-      },
-    ]);
+  const confirmDelete = async (id: string) => {
+    const confirmed = await dialog.confirm({
+      title: t.grinder.deleteSettingTitle,
+      message: t.grinder.deleteSettingMsg,
+      confirmLabel: t.common.delete,
+    });
+    if (!confirmed) return;
+    await deleteGrindSetting(db, id);
+    reload();
   };
 
   return (
@@ -135,28 +127,12 @@ export default function GrinderScreen() {
         </>
       )}
 
-      <Pressable
-        accessibilityRole="button"
+      <GuideLink
+        title={t.grinder.guideTitle}
+        description={t.grinder.guideSub}
         accessibilityLabel={t.grinder.guideA11y}
-        onPress={() => router.push('/guide/grinder-calibration')}
-        onPressIn={() => haptics.fire('selection')}
-        style={({ pressed }) => [
-          styles.guideLink,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}>
-        <AppIcon name="book-open" size={17} color={theme.accent} />
-        <View style={styles.flex}>
-          <AppText variant="bodyStrong">{t.grinder.guideTitle}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t.grinder.guideSub}
-          </AppText>
-        </View>
-        <AppIcon name="chevron-right" size={16} color={theme.textFaint} />
-      </Pressable>
+        href="/guide/grinder-calibration"
+      />
 
       <AppText variant="caption" tone="faint" style={styles.disclaimer}>
         {disclaimers.grinder}
@@ -183,17 +159,8 @@ const styles = StyleSheet.create({
   },
   subtitle: { marginTop: Spacing.xs },
   cards: { gap: Spacing.md, marginTop: Spacing.xl },
-  section: { marginTop: Spacing.xxl },
+  section: { marginTop: Spacing.xxxl },
   list: { gap: Spacing.sm },
-  guideLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginTop: Spacing.xxl,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
   disclaimer: { marginTop: Spacing.lg },
   flex: { flex: 1 },
 });

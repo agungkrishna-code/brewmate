@@ -5,7 +5,7 @@
  * new numbered migrations in `migrations.ts` — never by editing this file.
  */
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const SCHEMA_V1 = `
 CREATE TABLE IF NOT EXISTS grinder_profiles (

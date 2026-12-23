@@ -1,6 +1,7 @@
 import { Button } from '@/components/common/button';
 import { ErrorState, LoadingState } from '@/components/common/empty-state';
 import { AppIcon } from '@/components/common/icon';
+import { PressableScale } from '@/components/common/pressable-scale';
 import { StackScreen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { BottomSheet } from '@/components/common/sheet';
@@ -9,6 +10,7 @@ import { getRatingCategories } from '@/constants/defaults';
 import { Radius, Spacing } from '@/constants/theme';
 import { useFocusedQuery } from '@/hooks/use-database';
 import { useHaptics } from '@/hooks/use-haptics';
+import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import { listGrinders } from '@/services/grinders';
@@ -52,6 +54,8 @@ export default function CompareScreen() {
   const sessionA = sessions.find((session) => session.id === aId) ?? null;
   const sessionB = sessions.find((session) => session.id === bId) ?? null;
 
+  const tones = { a: useLabel(sessionA?.labelColor), b: useLabel(sessionB?.labelColor) };
+
   const grindLabel = (session: BrewSessionDetail | null): string => {
     if (!session) return '–';
     if (session.grindSetting == null) return t.common.notSet;
@@ -62,50 +66,35 @@ export default function CompareScreen() {
   };
 
   const slotCard = (slot: Slot, session: BrewSessionDetail | null) => (
-    <Pressable
-      accessibilityRole="button"
+    <PressableScale
       accessibilityLabel={t.journal.chooseBrewA11y(slot.toUpperCase())}
       onPress={() => setPicker(slot)}
-      onPressIn={() => haptics.fire('selection')}
-      style={({ pressed }) => [
-        styles.slot,
-        {
-          backgroundColor: theme.surface,
-          borderColor: session ? theme.borderStrong : theme.border,
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}>
+      style={[styles.slot, { backgroundColor: tones[slot].bg }]}>
       <View style={styles.slotHeader}>
-        <AppText variant="label" tone="faint">
+        <AppText variant="bodyStrong" color={tones[slot].text}>
           {t.journal.brewLabel(slot.toUpperCase())}
         </AppText>
-        <View
-          style={[
-            styles.swapBadge,
-            { backgroundColor: theme.surfaceSunken, borderColor: theme.border },
-          ]}>
-          <AppIcon name="compare" size={14} color={theme.text} />
-        </View>
+        <AppIcon name="chevron-down" size={18} color={tones[slot].text} />
       </View>
-      <AppText variant="bodyStrong" numberOfLines={2}>
+      <AppText variant="h3" color={tones[slot].text} numberOfLines={2}>
         {session?.beanNameSnapshot ?? session?.recipeNameSnapshot ?? t.journal.chooseBrew}
       </AppText>
       {session ? (
         <>
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption" color={tones[slot].muted}>
             {formatDate(session.brewedAt, lang)}
           </AppText>
-          <AppText variant="caption" tone="faint" tabular>
+          <AppText variant="caption" color={tones[slot].muted} tabular>
             {formatWeight(session.coffeeDoseG, true)} · {formatRatio(session.ratio)} ·{' '}
             {formatDuration(session.totalTimeS)}
           </AppText>
         </>
       ) : (
-        <AppText variant="caption" tone="faint">
+        <AppText variant="caption" color={tones[slot].muted}>
           {t.journal.tapToSelect}
         </AppText>
       )}
-    </Pressable>
+    </PressableScale>
   );
 
   const compareRow = (
@@ -287,7 +276,7 @@ export default function CompareScreen() {
                         styles.notesCard,
                         { backgroundColor: theme.surface, borderColor: theme.border },
                       ]}>
-                      <AppText variant="label" tone="faint">
+                      <AppText variant="bodyStrong">
                         {t.journal.brewLabel('A')}
                       </AppText>
                       <AppText variant="small" tone={sessionA.notes ? 'default' : 'faint'}>
@@ -299,7 +288,7 @@ export default function CompareScreen() {
                         styles.notesCard,
                         { backgroundColor: theme.surface, borderColor: theme.border },
                       ]}>
-                      <AppText variant="label" tone="faint">
+                      <AppText variant="bodyStrong">
                         {t.journal.brewLabel('B')}
                       </AppText>
                       <AppText variant="small" tone={sessionB.notes ? 'default' : 'faint'}>
@@ -379,8 +368,7 @@ const styles = StyleSheet.create({
   slot: {
     flex: 1,
     borderRadius: Radius.md,
-    borderWidth: 1,
-    padding: Spacing.md,
+    padding: Spacing.lg,
     gap: 2,
     minHeight: 118,
   },
@@ -390,15 +378,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: Spacing.xs,
   },
-  swapBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: Radius.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  section: { marginTop: Spacing.xxl },
+  section: { marginTop: Spacing.xxxl },
   table: {
     borderRadius: Radius.md,
     borderWidth: 1,

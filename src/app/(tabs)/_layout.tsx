@@ -1,10 +1,12 @@
-import { AppIcon } from '@/components/common/icon';
-import { FontFamily } from '@/constants/theme';
+import { AppIcon, type IconName } from '@/components/common/icon';
+import { FontFamily, Motion, Radius } from '@/constants/theme';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import { Tabs } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
@@ -28,88 +30,83 @@ export default function TabLayout() {
           backgroundColor: theme.tabBar,
           borderTopColor: theme.border,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: 60 + insets.bottom,
-          paddingTop: 6,
+          height: 68 + insets.bottom,
+          paddingTop: 8,
           paddingBottom: Math.max(insets.bottom, 8),
           elevation: 0,
         },
         tabBarLabelStyle: {
           fontFamily: FontFamily.sansMedium,
-          fontSize: 11,
-          letterSpacing: 0.15,
+          fontSize: 12,
         },
-        tabBarItemStyle: { paddingTop: 2 },
+        tabBarIconStyle: styles.icon,
+        animation: 'fade',
       }}>
       <Tabs.Screen
         name="index"
         options={{
           title: t.tabs.home,
-          tabBarIcon: ({ color, focused }) => (
-            <AppIcon
-              name="home"
-              size={20}
-              strokeWidth={focused ? 1.9 : 1.6}
-              color={typeof color === 'string' ? color : theme.text}
-            />
-          ),
+          tabBarIcon: ({ focused }) => <TabIcon name="home" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="brew"
         options={{
           title: t.tabs.brew,
-          tabBarIcon: ({ color, focused }) => (
-            <AppIcon
-              name="timer"
-              size={20}
-              strokeWidth={focused ? 1.9 : 1.6}
-              color={typeof color === 'string' ? color : theme.text}
-            />
-          ),
+          tabBarIcon: ({ focused }) => <TabIcon name="timer" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="recipes"
         options={{
           title: t.tabs.recipes,
-          tabBarIcon: ({ color, focused }) => (
-            <AppIcon
-              name="book-open"
-              size={20}
-              strokeWidth={focused ? 1.9 : 1.6}
-              color={typeof color === 'string' ? color : theme.text}
-            />
-          ),
+          tabBarIcon: ({ focused }) => <TabIcon name="book-open" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="grinder"
         options={{
           title: t.tabs.grinder,
-          tabBarIcon: ({ color, focused }) => (
-            <AppIcon
-              name="disc"
-              size={20}
-              strokeWidth={focused ? 1.9 : 1.6}
-              color={typeof color === 'string' ? color : theme.text}
-            />
-          ),
+          tabBarIcon: ({ focused }) => <TabIcon name="disc" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="journal"
         options={{
           title: t.tabs.journal,
-          tabBarIcon: ({ color, focused }) => (
-            <AppIcon
-              name="notebook-pen"
-              size={20}
-              strokeWidth={focused ? 1.9 : 1.6}
-              color={typeof color === 'string' ? color : theme.text}
-            />
-          ),
+          tabBarIcon: ({ focused }) => <TabIcon name="notebook-pen" focused={focused} />,
         }}
       />
     </Tabs>
   );
 }
+
+/** Material-style active indicator: a pill that opens behind the selected icon. */
+function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
+  const theme = useTheme();
+  const active = useSharedValue(focused ? 1 : 0);
+  useEffect(() => {
+    active.value = withTiming(focused ? 1 : 0, { duration: Motion.change });
+  }, [active, focused]);
+  const pill = useAnimatedStyle(() => ({
+    opacity: active.value,
+    transform: [{ scaleX: 0.6 + active.value * 0.4 }],
+  }));
+
+  return (
+    <View style={styles.icon}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: theme.accent }, pill]} />
+      <AppIcon
+        name={name}
+        size={21}
+        strokeWidth={focused ? 2.1 : 1.8}
+        color={focused ? theme.onAccent : theme.tabInactive}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  icon: { width: 56, height: 32, alignItems: 'center', justifyContent: 'center' },
+  pill: { borderRadius: Radius.pill },
+});

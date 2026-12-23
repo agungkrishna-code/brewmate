@@ -1,16 +1,18 @@
 import { Facts } from '@/components/brewing/facts';
+import { LiveProfile } from '@/components/brewing/pour-profile';
+import { ProfileAxis } from '@/components/brewing/profile-axis';
 import { StageList } from '@/components/brewing/stage-list';
-import { BrandCard, BrandLabel } from '@/components/common/brand-card';
 import { Button, IconButton } from '@/components/common/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-state';
-import { Screen } from '@/components/common/screen';
-import { Badge, DataRow, SectionHeader } from '@/components/common/section';
+import { LabelHeader, Screen } from '@/components/common/screen';
+import { DataRow, SectionHeader } from '@/components/common/section';
 import { AppText } from '@/components/common/text';
 import { getDisclaimers, localizeStarterRecipe } from '@/constants/defaults';
-import { BrandSurface, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useBrewDraft } from '@/contexts/brew-draft-context';
+import { useDialog } from '@/contexts/dialog-context';
 import { useDatabase, useFocusedQuery } from '@/hooks/use-database';
-import { useHaptics } from '@/hooks/use-haptics';
+import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import { buildTimeline, brewDraftFromRecipe } from '@/services/brewing/timeline';
@@ -20,11 +22,11 @@ import { formatDuration, formatRatio, formatTemperature, formatWeight } from '@/
 import { formatSetting, settingDetail } from '@/utils/grinder';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 export default function RecipeDetailScreen() {
   const theme = useTheme();
-  const haptics = useHaptics();
+  const dialog = useDialog();
   const db = useDatabase();
   const { lang, t } = useTranslation();
   const disclaimers = getDisclaimers(lang);
@@ -43,6 +45,7 @@ export default function RecipeDetailScreen() {
     recipeId
   );
 
+  const label = useLabel(data?.recipe.labelColor);
   const [busy, setBusy] = useState(false);
 
   const toggleFavorite = useCallback(async () => {
@@ -68,26 +71,18 @@ export default function RecipeDetailScreen() {
     }
   }, [data, db, t.recipes.copySuffix]);
 
-  const confirmDelete = useCallback(() => {
+  const confirmDelete = useCallback(async () => {
     if (!data) return;
-    Alert.alert(
-      t.recipes.deleteTitle,
-      t.recipes.deleteMsg(data.recipe.name),
-      [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: t.common.delete,
-          style: 'destructive',
-          onPress: async () => {
-            // Fires at the confirmed delete, matching other destructive actions.
-            haptics.fire('heavy');
-            await deleteRecipe(db, data.recipe.id);
-            router.back();
-          },
-        },
-      ]
-    );
-  }, [data, db, haptics, t]);
+    const confirmed = await dialog.confirm({
+      title: t.recipes.deleteTitle,
+      message: t.recipes.deleteMsg(data.recipe.name),
+      confirmLabel: t.common.delete,
+      labelColor: data.recipe.labelColor,
+    });
+    if (!confirmed) return;
+    await deleteRecipe(db, data.recipe.id);
+    router.back();
+  }, [data, db, dialog, t]);
 
   if (loading && !data) {
     return (
@@ -132,6 +127,7 @@ export default function RecipeDetailScreen() {
 
   return (
     <Screen
+      label={label}
       footer={
         <View style={[styles.footer, { backgroundColor: theme.bg, borderTopColor: theme.border }]}>
           <Button
@@ -144,53 +140,43 @@ export default function RecipeDetailScreen() {
           />
         </View>
       }>
-      <View style={styles.topBar}>
-        <IconButton icon="chevron-left" label={t.common.back} onPress={() => router.back()} />
-        <View style={styles.flex} />
-        <IconButton
-          icon="star"
-          color={recipe.isFavorite ? theme.accent : theme.textMuted}
-          label={recipe.isFavorite ? t.recipes.removeFavA11y : t.recipes.addFavA11y}
-          onPress={toggleFavorite}
-          haptic="selection"
-        />
-        <IconButton
-          icon="edit"
-          label={t.recipes.editA11y}
-          onPress={() => router.push(`/recipes/edit?id=${recipe.id}`)}
-        />
-      </View>
-
-      <View style={styles.titleBlock}>
-        {recipe.isStarter || recipe.isFavorite ? (
-          <View style={styles.badgeRow}>
-            {recipe.isStarter ? <Badge label={t.recipes.starterBadge} tone="accent" /> : null}
-            {recipe.isFavorite ? <Badge label={t.recipes.favouriteBadge} /> : null}
-          </View>
-        ) : null}
-        <AppText variant="display">{recipe.name}</AppText>
+      <LabelHeader
+        label={label}
+        actions={
+          <>
+            <IconButton
+              icon="star"
+              filled={recipe.isFavorite}
+              labelTone={label}
+              label={recipe.isFavorite ? t.recipes.removeFavA11y : t.recipes.addFavA11y}
+              onPress={toggleFavorite}
+              haptic="selection"
+            />
+            <IconButton
+              icon="edit"
+              labelTone={label}
+              label={t.recipes.editA11y}
+              onPress={() => router.push(`/recipes/edit?id=${recipe.id}`)}
+            />
+          </>
+        }>
+        <AppText variant="display" color={label.text} style={styles.title}>
+          {recipe.name}
+        </AppText>
         {recipe.description ? (
-          <AppText variant="small" tone="muted" style={styles.description}>
+          <AppText variant="small" color={label.muted} style={styles.description}>
             {recipe.description}
           </AppText>
         ) : null}
-      </View>
-
-      <BrandCard style={styles.hero}>
-        <BrandLabel>{t.recipes.brewPlan}</BrandLabel>
-        <AppText variant="metricHero" color={BrandSurface.text}>
-          {formatWeight(totalWater, true)}
-        </AppText>
-        <AppText variant="small" color={BrandSurface.muted} tabular>
-          {t.recipes.planSummary(
-            formatWeight(recipe.coffeeDoseG, true),
-            formatRatio(recipe.ratio),
-            formatDuration(recipe.targetTimeS || timeline[timeline.length - 1]?.endS || 0)
-          )}
-        </AppText>
-        <View style={[styles.divider, { backgroundColor: BrandSurface.line }]} />
+        <LiveProfile stages={timeline} label={label} height={136} style={styles.profile} />
+        <ProfileAxis
+          label={label}
+          totalWaterG={totalWater}
+          durationS={timeline[timeline.length - 1]?.endS ?? 0}
+        />
         <Facts
-          tone="brand"
+          label={label}
+          style={styles.facts}
           items={[
             { label: t.common.dose, value: formatWeight(recipe.coffeeDoseG), unit: 'g' },
             { label: t.common.water, value: formatWeight(totalWater), unit: 'g' },
@@ -198,7 +184,7 @@ export default function RecipeDetailScreen() {
             { label: t.common.temp, value: String(Math.round(recipe.waterTempC)), unit: '°C' },
           ]}
         />
-      </BrandCard>
+      </LabelHeader>
 
       <View style={styles.section}>
         <SectionHeader
@@ -209,7 +195,7 @@ export default function RecipeDetailScreen() {
             recipe.bloomMultiplier
           )}
         />
-        <StageList stages={timeline} />
+        <StageList stages={timeline} label={label} />
       </View>
 
       <View style={styles.section}>
@@ -266,7 +252,7 @@ export default function RecipeDetailScreen() {
             label={t.common.delete}
             icon="trash"
             variant="danger"
-            // The heavy thud lands on the confirmed delete inside the alert.
+            // The heavy thud lands on the confirmed delete inside the dialog.
             onPress={confirmDelete}
             style={styles.flex}
           />
@@ -282,18 +268,11 @@ export default function RecipeDetailScreen() {
 
 const styles = StyleSheet.create({
   loading: { paddingTop: Spacing.xxxl },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingTop: Spacing.md,
-  },
-  titleBlock: { paddingTop: Spacing.lg, gap: Spacing.xs },
-  badgeRow: { flexDirection: 'row', gap: Spacing.xs, marginBottom: 2 },
-  description: { marginTop: 2 },
-  hero: { marginTop: Spacing.xl, gap: Spacing.xs },
-  divider: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.md },
-  section: { marginTop: Spacing.xxl },
+  title: { marginTop: Spacing.lg },
+  description: { marginTop: Spacing.xs },
+  profile: { marginTop: Spacing.xl },
+  facts: { marginTop: Spacing.xl },
+  section: { marginTop: Spacing.xxxl },
   detailCard: {
     borderRadius: Radius.md,
     borderWidth: 1,

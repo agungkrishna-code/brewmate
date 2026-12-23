@@ -33,9 +33,12 @@ SESSION_SELECT = f"""
          s.grind_setting, s.coffee_dose_g, s.ratio, s.water_temp_c, s.total_water_g,
          s.bloom_water_g, s.total_time_s, s.notes, s.created_at,
          r.acidity, r.sweetness, r.bitterness, r.body, r.clarity, r.aftertaste,
-         {RATING_AVG} AS average_rating
+         {RATING_AVG} AS average_rating,
+         COALESCE(cb.label_color, br.label_color) AS label_color
     FROM brew_sessions s
     LEFT JOIN brew_session_ratings r ON r.session_id = s.id
+    LEFT JOIN coffee_beans cb ON cb.id = s.coffee_bean_id
+    LEFT JOIN brew_recipes br ON br.id = s.recipe_id
 """
 
 failures: list[str] = []
@@ -56,6 +59,35 @@ def load_schema() -> str:
     if not match:
         raise SystemExit("Could not find SCHEMA_V1 in schema.ts")
     return match.group(1)
+
+
+LABEL_COLOR_COUNT = 8
+LABELLED_TABLES = ("brew_recipes", "coffee_beans")
+
+
+def assign_missing_label_colors(db: sqlite3.Connection) -> None:
+    """Mirror of assignMissingLabelColors in src/database/label-colors.ts."""
+    for table in LABELLED_TABLES:
+        rows = db.execute(f"SELECT id, label_color FROM {table} ORDER BY rowid ASC").fetchall()
+        counts = [0] * LABEL_COLOR_COUNT
+        for row in rows:
+            if row["label_color"] is not None:
+                counts[row["label_color"]] += 1
+        for row in rows:
+            if row["label_color"] is not None:
+                continue
+            color = counts.index(min(counts))
+            counts[color] += 1
+            db.execute(f"UPDATE {table} SET label_color = ? WHERE id = ?", (color, row["id"]))
+
+
+def migrate_to_v2(db: sqlite3.Connection) -> None:
+    """Mirror of migration 2 in src/database/migrations.ts."""
+    for table in LABELLED_TABLES:
+        columns = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
+        if "label_color" not in columns:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN label_color INTEGER")
+    assign_missing_label_colors(db)
 
 
 def main() -> int:
@@ -235,11 +267,52 @@ def main() -> int:
             ("grind-1", "grinder-s5", "bean-1", "recipe-1", 6.5, 585, None, now),
         )
 
+        print("migration 2 on a filled version 1 database")
+        for index in range(2, 11):
+            db.execute(
+                """INSERT INTO brew_recipes (id, name, coffee_dose_g, ratio, water_temp_c,
+                     bloom_multiplier, bloom_duration_s, created_at, updated_at)
+                   VALUES (?, ?, 15, 16, 92, 3, 45, ?, ?)""",
+                (f"recipe-{index}", f"Recipe {index}", now, now),
+            )
+        before = {
+            table: [tuple(row) for row in db.execute(f"SELECT * FROM {table} ORDER BY rowid")]
+            for table in sorted(expected)
+        }
+        migrate_to_v2(db)
+        colors = [r["label_color"] for r in db.execute("SELECT label_color FROM brew_recipes ORDER BY rowid")]
+        check("recipes get colours in order", colors == [0, 1, 2, 3, 4, 5, 6, 7, 0, 1], str(colors))
+        after = {
+            table: [
+                tuple(row)[: len(before[table][0])] if before[table] else tuple(row)
+                for row in db.execute(f"SELECT * FROM {table} ORDER BY rowid")
+            ]
+            for table in sorted(expected)
+        }
+        check("existing data is untouched", before == after)
+        db.execute("UPDATE brew_recipes SET label_color = 6 WHERE id = 'recipe-2'")
+        migrate_to_v2(db)
+        check(
+            "running it again keeps chosen colours",
+            db.execute("SELECT label_color FROM brew_recipes WHERE id = 'recipe-2'").fetchone()[0] == 6,
+        )
+        db.execute(
+            """INSERT OR REPLACE INTO coffee_beans (id, name, created_at, updated_at)
+               VALUES ('bean-old', 'From an old backup', ?, ?)""",
+            (now, now),
+        )
+        assign_missing_label_colors(db)
+        check(
+            "rows restored without a colour get one",
+            db.execute("SELECT label_color FROM coffee_beans WHERE id = 'bean-old'").fetchone()[0] == 1,
+        )
+
         print("queries")
         session = db.execute(
             SESSION_SELECT + " WHERE s.id = ?", ("session-1",)
         ).fetchone()
         check("session query returns the row", session is not None)
+        check("session takes the coffee's colour", session["label_color"] == 0)
         check(
             "average rating is computed",
             session["average_rating"] == 3.83,
@@ -319,6 +392,7 @@ def main() -> int:
         db.execute("DELETE FROM coffee_beans WHERE id = 'bean-1'")
         session = db.execute(SESSION_SELECT + " WHERE s.id = ?", ("session-1",)).fetchone()
         check("bean reference nulled", session["coffee_bean_id"] is None)
+        check("session without coffee or recipe has no colour", session["label_color"] is None)
         check("bean snapshot kept", session["bean_name_snapshot"] == "Guji Hambela")
         check(
             "grind setting bean reference nulled",
@@ -341,10 +415,10 @@ def main() -> int:
             and db.execute("SELECT COUNT(*) FROM brew_session_steps").fetchone()[0] == 0,
         )
 
-        db.execute("PRAGMA user_version = 1")
+        db.execute("PRAGMA user_version = 2")
         check(
             "user_version migration marker",
-            db.execute("PRAGMA user_version").fetchone()[0] == 1,
+            db.execute("PRAGMA user_version").fetchone()[0] == 2,
         )
     finally:
         db.close()

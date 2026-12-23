@@ -1,8 +1,9 @@
 import { EmptyState } from '@/components/common/empty-state';
-import { StackScreen } from '@/components/common/screen';
+import { LabelHeader, Screen, StackScreen } from '@/components/common/screen';
 import { Dot, SectionHeader } from '@/components/common/section';
 import { AppText } from '@/components/common/text';
-import { getGuideArticle, type GuideBlock } from '@/constants/guide';
+import { getGuideArticle, getGuideArticles, type GuideBlock } from '@/constants/guide';
+import { LABEL_COLORS } from '@/constants/label-colors';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
@@ -29,8 +30,20 @@ export default function GuideArticleScreen() {
     );
   }
 
+  // Same colour as the article's tile in the guide list.
+  const position = getGuideArticles(lang).findIndex((item) => item.slug === article.slug);
+  const label = LABEL_COLORS[Math.max(0, position) % LABEL_COLORS.length];
+
   return (
-    <StackScreen title={article.title} subtitle={article.summary}>
+    <Screen label={label}>
+      <LabelHeader label={label}>
+        <AppText variant="display" color={label.text} style={styles.title}>
+          {article.title}
+        </AppText>
+        <AppText variant="body" color={label.muted} style={styles.summary}>
+          {article.summary}
+        </AppText>
+      </LabelHeader>
       {article.sections.map((section) => (
         <View key={section.heading} style={styles.section}>
           <SectionHeader title={section.heading} />
@@ -71,7 +84,7 @@ export default function GuideArticleScreen() {
           {t.guide.articleFootnote}
         </AppText>
       </View>
-    </StackScreen>
+    </Screen>
   );
 }
 
@@ -169,9 +182,7 @@ function GuideBlockView({
       style={[
         styles.note,
         {
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-          borderLeftColor: theme.accent,
+          backgroundColor: theme.accentSoft,
         },
       ]}>
       <AppText variant="small">{block.text}</AppText>
@@ -180,7 +191,9 @@ function GuideBlockView({
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: Spacing.xxl },
+  title: { marginTop: Spacing.lg },
+  summary: { marginTop: Spacing.xs },
+  section: { marginTop: Spacing.xxxl },
   blocks: { gap: Spacing.md },
   paragraph: { marginBottom: Spacing.xs },
   bullets: { gap: Spacing.sm },
@@ -208,9 +221,7 @@ const styles = StyleSheet.create({
   tableHint: { marginTop: 1 },
   note: {
     borderRadius: Radius.md,
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    padding: Spacing.md,
+    padding: Spacing.lg,
   },
   sources: {
     borderRadius: Radius.md,

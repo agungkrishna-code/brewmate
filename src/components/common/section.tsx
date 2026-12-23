@@ -45,7 +45,7 @@ export function SectionHeader({
           <AppText variant="small" color={theme.accent} style={styles.actionLabel}>
             {actionLabel}
           </AppText>
-          <AppIcon name="chevron-right" size={14} color={theme.accent} />
+          <AppIcon name="chevron-right" size={16} color={theme.accent} />
         </Pressable>
       ) : null}
     </View>
@@ -135,7 +135,7 @@ export function Dot({ color, size = 6 }: { color?: string; size?: number }) {
 
 interface BadgeProps {
   label: string;
-  tone?: 'neutral' | 'accent' | 'gold' | 'success' | 'danger';
+  tone?: 'neutral' | 'accent' | 'success' | 'danger';
 }
 
 export function Badge({ label, tone = 'neutral' }: BadgeProps) {
@@ -143,7 +143,6 @@ export function Badge({ label, tone = 'neutral' }: BadgeProps) {
   const palette = {
     neutral: { bg: theme.surfaceSunken, fg: theme.textMuted },
     accent: { bg: theme.accentSoft, fg: theme.accent },
-    gold: { bg: theme.accentSoft, fg: theme.accent },
     success: { bg: theme.primarySoft, fg: theme.success },
     danger: { bg: theme.dangerSoft, fg: theme.danger },
   }[tone];
@@ -171,7 +170,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     minHeight: 32,
-    justifyContent: 'center',
   },
   actionLabel: { fontFamily: FontFamily.sansMedium },
   dataRow: {
@@ -188,5 +186,5 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xs,
     alignSelf: 'flex-start',
   },
-  badgeLabel: { fontSize: 11, fontFamily: FontFamily.sansMedium },
+  badgeLabel: { fontSize: 12, fontFamily: FontFamily.sansMedium },
 });

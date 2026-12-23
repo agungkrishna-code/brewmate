@@ -1,32 +1,38 @@
 import { BeanRow } from '@/components/beans/bean-row';
-import { Facts } from '@/components/brewing/facts';
-import { BrandCard, BrandLabel } from '@/components/common/brand-card';
+import { LiveProfile } from '@/components/brewing/pour-profile';
+import { ProfileAxis } from '@/components/brewing/profile-axis';
 import { Button, IconButton } from '@/components/common/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-state';
+import { GuideLink } from '@/components/common/guide-link';
 import { AppIcon } from '@/components/common/icon';
+import { LabelCard } from '@/components/common/label-card';
+import { PressableScale } from '@/components/common/pressable-scale';
 import { Screen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { MetricStrip } from '@/components/common/stat';
 import { AppText } from '@/components/common/text';
 import { RecipeCard } from '@/components/recipes/recipe-card';
-import { BrandSurface, Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useBrewDraft } from '@/contexts/brew-draft-context';
 import { useFocusedQuery } from '@/hooks/use-database';
-import { useHaptics } from '@/hooks/use-haptics';
+import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
-import { useTheme } from '@/hooks/use-theme';
 import { recentBeans } from '@/services/beans';
-import { brewDraftFromRecipe, defaultBrewDraft } from '@/services/brewing/timeline';
+import {
+  brewDraftFromRecipe,
+  buildTimeline,
+  defaultBrewDraft,
+  timelineDuration,
+  totalWaterOfSteps,
+} from '@/services/brewing/timeline';
 import { getBrewStats } from '@/services/journal';
 import { getLastUsedRecipe, listFavoriteRecipes, countFavoriteRecipes } from '@/services/recipes';
-import { formatRatio, formatRating, formatWeight, greeting } from '@/utils/formatting';
+import { formatRatio, formatRating, formatTemperature, formatWeight, greeting } from '@/utils/formatting';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 export default function HomeScreen() {
-  const theme = useTheme();
-  const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const { beginBrew } = useBrewDraft();
 
@@ -44,30 +50,24 @@ export default function HomeScreen() {
   const greetingText = useMemo(() => greeting(new Date(), lang), [lang]);
   const stats = data?.stats;
   const lastRecipe = data?.lastRecipe ?? null;
-  // The hero renders before the first query resolves; without this the button
-  // would start the default plan instead of the user's last-used recipe.
-  const planNotReady = loading && !data;
+  const draft = useMemo(
+    () => (lastRecipe ? brewDraftFromRecipe(lastRecipe) : defaultBrewDraft()),
+    [lastRecipe]
+  );
+  const timeline = useMemo(() => buildTimeline(draft.steps), [draft]);
+  const label = useLabel(draft.labelColor ?? 0);
 
   const startBrew = () => {
-    if (lastRecipe) {
-      beginBrew(brewDraftFromRecipe(lastRecipe));
-    } else {
-      beginBrew(defaultBrewDraft());
-    }
+    beginBrew(draft);
     router.push('/brewing/timer');
   };
 
   return (
     <Screen>
       <View style={styles.topBar}>
-        <View style={styles.flex}>
-          <AppText variant="label" tone="faint">
-            {t.home.brandHeader}
-          </AppText>
-          <AppText variant="display" style={styles.greeting}>
-            {greetingText}
-          </AppText>
-        </View>
+        <AppText variant="display" style={styles.flex}>
+          {greetingText}
+        </AppText>
         <IconButton
           icon="settings"
           label={t.home.settingsLabel}
@@ -75,63 +75,49 @@ export default function HomeScreen() {
         />
       </View>
 
-      <AppText variant="small" tone="muted" style={styles.tagline}>
-        {t.home.tagline}
-      </AppText>
-
-      <BrandCard style={styles.hero}>
-        <BrandLabel>{lastRecipe ? t.home.lastUsedRecipe : t.home.readyToBrew}</BrandLabel>
-        <AppText variant="h1" color={BrandSurface.text} style={styles.heroTitle}>
-          {lastRecipe?.name ?? t.home.defaultHeroTitle}
-        </AppText>
-        <AppText variant="small" color={BrandSurface.muted} tabular style={styles.heroSubtitle}>
-          {lastRecipe
-            ? t.home.heroSubtitle(
-                formatWeight(lastRecipe.coffeeDoseG, true),
-                formatRatio(lastRecipe.ratio),
-                formatWeight(lastRecipe.totalWaterG, true)
-              )
-            : t.home.defaultHeroSubtitle}
-        </AppText>
-
-        <View style={[styles.heroDivider, { backgroundColor: BrandSurface.line }]} />
-
-        <Facts
-          tone="brand"
-          items={[
-            { label: t.common.dose, value: formatWeight(lastRecipe?.coffeeDoseG ?? 15), unit: 'g' },
-            {
-              label: t.common.water,
-              value: formatWeight(lastRecipe?.totalWaterG ?? 240),
-              unit: 'g',
-            },
-            { label: t.common.ratio, value: formatRatio(lastRecipe?.ratio ?? 16) },
-            { label: t.common.temp, value: String(Math.round(lastRecipe?.waterTempC ?? 92)), unit: '°C' },
-          ]}
-        />
-
-        <Button
-          label={t.home.startBrewing}
-          icon="play"
-          variant="accent"
-          size="lg"
-          fullWidth
-          disabled={planNotReady}
-          onPress={startBrew}
-          style={styles.heroButton}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.home.adjustPlanA11y}
-          onPress={() => router.push('/brew')}
-          onPressIn={() => haptics.fire('selection')}
-          style={({ pressed }) => [styles.heroLink, { opacity: pressed ? 0.65 : 1 }]}>
-          <AppText variant="small" color={BrandSurface.muted}>
-            {t.home.adjustPlan}
+      {/* Held back until the first query resolves: starting earlier would brew
+          the default plan instead of the last used recipe. */}
+      {loading && !data ? null : (
+        <LabelCard label={label} style={styles.hero}>
+          <AppText variant="h1" color={label.text}>
+            {lastRecipe?.name ?? t.home.defaultHeroTitle}
           </AppText>
-          <AppIcon name="arrow-right" size={14} color={BrandSurface.accent} />
-        </Pressable>
-      </BrandCard>
+          <AppText variant="small" color={label.muted}>
+            {lastRecipe ? t.home.lastUsedRecipe : t.home.readyToBrew}
+          </AppText>
+          <LiveProfile stages={timeline} label={label} height={112} style={styles.heroProfile} />
+          <ProfileAxis
+            label={label}
+            totalWaterG={totalWaterOfSteps(draft.steps)}
+            durationS={timelineDuration(timeline)}
+          />
+          <AppText variant="bodyStrong" color={label.text} tabular style={styles.heroFacts}>
+            {[
+              t.home.heroFacts(formatWeight(draft.coffeeDoseG, true)),
+              formatRatio(draft.ratio),
+              formatTemperature(draft.waterTempC),
+            ].join(' · ')}
+          </AppText>
+          <Button
+            label={t.home.startBrewing}
+            icon="play"
+            variant="onLabel"
+            labelTone={label}
+            size="lg"
+            fullWidth
+            onPress={startBrew}
+          />
+          <PressableScale
+            accessibilityLabel={t.home.adjustPlanA11y}
+            onPress={() => router.push('/brew')}
+            style={styles.heroLink}>
+            <AppText variant="small" color={label.text}>
+              {t.home.adjustPlan}
+            </AppText>
+            <AppIcon name="arrow-right" size={16} color={label.text} />
+          </PressableScale>
+        </LabelCard>
+      )}
 
       {error && !data ? (
         <View style={styles.section}>
@@ -141,6 +127,7 @@ export default function HomeScreen() {
         <LoadingState label={t.home.loadingBar} />
       ) : (
         <>
+          {stats && stats.sessionCount > 0 ? (
           <MetricStrip
             style={styles.statsStrip}
             items={[
@@ -152,6 +139,7 @@ export default function HomeScreen() {
               },
             ]}
           />
+          ) : null}
 
           <View style={styles.section}>
             <SectionHeader
@@ -217,30 +205,12 @@ export default function HomeScreen() {
         </>
       )}
 
-      <Pressable
-        accessibilityRole="button"
+      <GuideLink
+        title={t.home.brewGuideTitle}
+        description={t.home.brewGuideSubtitle}
         accessibilityLabel={t.home.brewGuideA11y}
-        onPress={() => router.push('/guide')}
-        onPressIn={() => haptics.fire('selection')}
-        style={({ pressed }) => [
-          styles.guideRow,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}>
-        <View style={[styles.guideIcon, { backgroundColor: theme.accentSoft }]}>
-          <AppIcon name="book-open" size={18} color={theme.accent} />
-        </View>
-        <View style={styles.flex}>
-          <AppText variant="bodyStrong">{t.home.brewGuideTitle}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t.home.brewGuideSubtitle}
-          </AppText>
-        </View>
-        <AppIcon name="chevron-right" size={16} color={theme.textFaint} />
-      </Pressable>
+        href="/guide"
+      />
 
       <AppText variant="caption" tone="faint" align="center" style={styles.footerNote}>
         {t.home.footerNote}
@@ -252,45 +222,26 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: Spacing.md,
     paddingTop: Spacing.lg,
   },
-  greeting: { marginTop: Spacing.xs },
-  tagline: { marginTop: Spacing.xs },
-  hero: { marginTop: Spacing.xl, gap: Spacing.xs },
-  heroTitle: { marginTop: Spacing.xs },
-  heroSubtitle: { marginTop: 2 },
-  heroDivider: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.lg },
-  heroButton: { marginTop: Spacing.lg },
+  hero: { marginTop: Spacing.xl },
+  heroProfile: { marginTop: Spacing.xl },
+  heroFacts: { marginTop: Spacing.lg, marginBottom: Spacing.lg },
   heroLink: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.xs,
-    minHeight: 40,
+    gap: Spacing.sm,
+    minHeight: 48,
     marginTop: Spacing.xs,
+    marginBottom: -Spacing.md,
   },
-  statsStrip: { marginTop: Spacing.lg },
-  section: { marginTop: Spacing.xxl },
+  statsStrip: { marginTop: Spacing.xxl, paddingHorizontal: Spacing.xs },
+  section: { marginTop: Spacing.xxxl },
   horizontalList: { gap: Spacing.md, paddingRight: Spacing.lg },
   list: { gap: Spacing.sm },
-  guideRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginTop: Spacing.xxl,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
-  guideIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   footerNote: { marginTop: Spacing.xl },
   flex: { flex: 1 },
 });

@@ -1,7 +1,11 @@
 import { PlanInputs } from '@/components/brewing/plan-inputs';
+import { LiveProfile } from '@/components/brewing/pour-profile';
+import { ProfileAxis } from '@/components/brewing/profile-axis';
 import { StageEditor } from '@/components/brewing/stage-editor';
 import { Button, IconButton } from '@/components/common/button';
 import { NumberField, SelectField, SwitchRow, TextField } from '@/components/common/field';
+import { LabelCard } from '@/components/common/label-card';
+import { LabelColorPicker } from '@/components/common/label-color-picker';
 import { Screen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { OptionSheet } from '@/components/common/sheet';
@@ -11,8 +15,10 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useDatabase, useQuery } from '@/hooks/use-database';
 import { useBrewPlan } from '@/hooks/use-brew-plan';
 import { useHaptics } from '@/hooks/use-haptics';
+import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
+import { buildTimeline } from '@/services/brewing/timeline';
 import { createRecipe, updateRecipe } from '@/services/recipes';
 import { listGrinders } from '@/services/grinders';
 import type { BrewRecipe, PourStep, RecipeDraft } from '@/types';
@@ -60,6 +66,7 @@ function seedFromPrefill(prefill: RecipePrefill): BrewRecipe {
     notes: prefill.notes ?? null,
     isFavorite: false,
     isStarter: false,
+    labelColor: null,
     createdAt: '',
     updatedAt: '',
     steps: prefill.steps,
@@ -89,6 +96,8 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
   );
   const [notes, setNotes] = useState(initialRecipe?.notes ?? prefill?.notes ?? '');
   const [isFavorite, setIsFavorite] = useState(initialRecipe?.isFavorite ?? false);
+  const [labelColor, setLabelColor] = useState<number | null>(initialRecipe?.labelColor ?? null);
+  const label = useLabel(labelColor);
   const [grinderId, setGrinderId] = useState<string | null>(
     initialRecipe?.grinderProfileId ?? prefill?.grinderProfileId ?? null
   );
@@ -136,6 +145,7 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
       grindSetting,
       notes,
       isFavorite,
+      labelColor,
       steps: plan.steps,
     };
 
@@ -178,7 +188,7 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
         <IconButton icon="close" label={t.common.cancel} onPress={() => router.back()} />
       </View>
 
-      <View style={[styles.header, { borderBottomColor: theme.border }]}>
+      <View style={styles.header}>
         <AppText variant="display">
           {isEditing ? t.recipeForm.editTitle : t.recipeForm.newTitle}
         </AppText>
@@ -219,6 +229,8 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
           multiline
           maxLength={140}
         />
+        <View style={styles.gap} />
+        <LabelColorPicker value={labelColor} onChange={setLabelColor} />
       </View>
 
       <View style={styles.section}>
@@ -238,6 +250,10 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
               .join(' ')}
           </AppText>
         ) : null}
+        <LabelCard label={label} style={styles.preview}>
+          <LiveProfile stages={buildTimeline(plan.steps)} label={label} height={80} />
+          <ProfileAxis label={label} totalWaterG={plan.totalWaterG} durationS={plan.totalTimeS} />
+        </LabelCard>
         <StageEditor plan={plan} />
       </View>
 
@@ -333,13 +349,10 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
 
 const styles = StyleSheet.create({
   navRow: { paddingTop: Spacing.md, alignItems: 'flex-start' },
-  header: {
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  header: { paddingTop: Spacing.lg },
+  preview: { padding: Spacing.lg, borderRadius: Radius.md, marginBottom: Spacing.md },
   subtitle: { marginTop: Spacing.xs },
-  section: { marginTop: Spacing.xxl },
+  section: { marginTop: Spacing.xxxl },
   gap: { height: Spacing.md },
   banner: {
     padding: Spacing.md,

@@ -1,6 +1,6 @@
 import type { GrinderProfile, GrindSettingDetail } from '@/types';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useHaptics } from '@/hooks/use-haptics';
+import { StyleSheet, View } from 'react-native';
+import { labelColorForId } from '@/constants/label-colors';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
@@ -11,6 +11,8 @@ import {
   settingDetail,
 } from '@/utils/grinder';
 import { AppIcon } from '../common/icon';
+import { LabelTile } from '../common/label-card';
+import { PressableScale } from '../common/pressable-scale';
 import { Badge, Divider } from '../common/section';
 import { AppText } from '../common/text';
 
@@ -22,35 +24,27 @@ interface GrinderCardProps {
 
 export function GrinderCard({ grinder, lastSetting, onPress }: GrinderCardProps) {
   const theme = useTheme();
-  const haptics = useHaptics();
+  const label = labelColorForId(grinder.id);
   const { lang, t } = useTranslation();
   const reference = referenceRangeLabel(grinder, lang);
   const preferred = preferredRangeLabel(grinder, lang);
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PressableScale
       accessibilityLabel={t.grinder.cardA11y(grinder.name)}
       onPress={onPress}
-      onPressIn={() => haptics.fire('selection')}
-      style={({ pressed }) => [
-        styles.card,
-        {
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-          opacity: pressed ? 0.88 : 1,
-        },
-      ]}>
+      style={[styles.card, { backgroundColor: theme.surface }]}>
       <View style={styles.header}>
+        <LabelTile label={label}>
+          <AppIcon name="disc" size={24} color={label.text} />
+        </LabelTile>
         <View style={styles.flex}>
-          <AppText variant="caption" tone="faint">
+          <AppText variant="h2">{grinder.name}</AppText>
+          <AppText variant="caption" tone="muted">
             {grinder.brand}
           </AppText>
-          <AppText variant="h2" style={styles.name}>
-            {grinder.name}
-          </AppText>
         </View>
-        <AppIcon name="chevron-right" size={16} color={theme.textFaint} />
+        <AppIcon name="chevron-right" size={18} color={theme.textMuted} />
       </View>
 
       <AppText variant="caption" tone="muted" tabular>
@@ -86,7 +80,7 @@ export function GrinderCard({ grinder, lastSetting, onPress }: GrinderCardProps)
         <View
           style={[
             styles.lastSetting,
-            { backgroundColor: theme.surfaceSunken, borderColor: theme.border },
+            { backgroundColor: theme.surfaceSunken },
           ]}>
           <View style={styles.flex}>
             <AppText variant="caption" tone="muted">
@@ -99,22 +93,20 @@ export function GrinderCard({ grinder, lastSetting, onPress }: GrinderCardProps)
               {settingDetail(grinder, lastSetting.settingValue, lang)}
             </AppText>
           </View>
-          {lastSetting.beanName ? <Badge label={lastSetting.beanName} tone="accent" /> : null}
+          {lastSetting.beanName ? <Badge label={lastSetting.beanName} /> : null}
         </View>
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.md,
-    borderWidth: 1,
     padding: Spacing.lg,
     gap: Spacing.sm,
   },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
-  name: { marginTop: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   divider: { marginVertical: Spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   lastSetting: {
@@ -123,7 +115,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.md,
     borderRadius: Radius.sm,
-    borderWidth: StyleSheet.hairlineWidth,
     marginTop: Spacing.xs,
   },
   value: { flexShrink: 1, textAlign: 'right' },

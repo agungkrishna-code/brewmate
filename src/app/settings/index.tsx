@@ -7,20 +7,27 @@ import { MetricStrip } from '@/components/common/stat';
 import { AppText } from '@/components/common/text';
 import { APP_VERSION, getDisclaimers } from '@/constants/defaults';
 import { Radius, Spacing, type ThemePreference } from '@/constants/theme';
+import { useDialog } from '@/contexts/dialog-context';
 import { useSettings } from '@/contexts/settings-context';
 import { useDatabase, useFocusedQuery } from '@/hooks/use-database';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import type { LanguagePreference } from '@/i18n';
-import { importBackupJson, readBackupFile, shareBackup } from '@/services/backup';
+import {
+  BackupFileError,
+  importBackupJson,
+  readBackupFile,
+  shareBackup,
+} from '@/services/backup';
 import { router } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const dialog = useDialog();
   const haptics = useHaptics();
   const db = useDatabase();
   const { lang, t } = useTranslation();
@@ -58,10 +65,11 @@ export default function SettingsScreen() {
       await shareBackup(db);
     } catch (caught) {
       haptics.error();
-      Alert.alert(
-        t.settings.exportFailedTitle,
-        caught instanceof Error ? caught.message : t.settings.exportFailedMsg
-      );
+      dialog.notify({
+        title: t.settings.exportFailedTitle,
+        message: caught instanceof Error ? caught.message : t.settings.exportFailedMsg,
+        tone: 'error',
+      });
     } finally {
       setBusy(null);
     }
@@ -81,13 +89,24 @@ export default function SettingsScreen() {
       await reloadSettings();
       reload();
       haptics.success();
-      Alert.alert(t.settings.restoreSuccessTitle, t.settings.restoreSuccessMsg(summary.total));
+      dialog.notify({
+        title: t.settings.restoreSuccessTitle,
+        message: t.settings.restoreSuccessMsg(summary.total),
+        tone: 'success',
+      });
     } catch (caught) {
       haptics.error();
-      Alert.alert(
-        t.settings.importFailedTitle,
-        caught instanceof Error ? caught.message : t.settings.importFailedMsg
-      );
+      const problem = caught instanceof BackupFileError ? caught.problem : null;
+      dialog.notify({
+        title: t.settings.importFailedTitle,
+        message:
+          problem === 'notJson'
+            ? t.settings.importNotJson
+            : problem === 'notBackup'
+              ? t.settings.importNotBackup
+              : t.settings.importFailedMsg,
+        tone: 'error',
+      });
     } finally {
       setBusy(null);
     }
@@ -290,7 +309,7 @@ function GuideLink({
 
 const styles = StyleSheet.create({
   firstSection: { marginTop: Spacing.xs },
-  section: { marginTop: Spacing.xxl },
+  section: { marginTop: Spacing.xxxl },
   card: {
     borderRadius: Radius.md,
     borderWidth: 1,

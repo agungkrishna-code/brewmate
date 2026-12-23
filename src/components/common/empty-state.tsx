@@ -34,7 +34,7 @@ export function EmptyState({
       <View
         style={[
           styles.compactRoot,
-          { backgroundColor: theme.surface, borderColor: theme.border },
+          { borderColor: theme.borderStrong },
         ]}>
         <View style={[styles.compactIcon, { backgroundColor: theme.surfaceSunken }]}>
           <AppIcon name={icon} size={17} color={theme.textMuted} />
@@ -53,7 +53,7 @@ export function EmptyState({
             onPress={onAction}
             onPressIn={() => haptics.fire('light')}
             style={({ pressed }) => [styles.compactAction, { opacity: pressed ? 0.65 : 1 }]}>
-            <AppText variant="small" tone="accent">
+            <AppText variant="bodyStrong" tone="accent">
               {actionLabel}
             </AppText>
           </Pressable>
@@ -67,8 +67,7 @@ export function EmptyState({
       style={[
         styles.root,
         {
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
+          borderColor: theme.borderStrong,
         },
       ]}>
       <View style={[styles.iconBox, { backgroundColor: theme.surfaceSunken }]}>
@@ -149,6 +148,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     borderRadius: Radius.md,
     borderWidth: 1,
+    borderStyle: 'dashed',
   },
   compactIcon: {
     width: 36,
@@ -158,14 +158,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   compactAction: {
-    minHeight: 36,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: Spacing.xs,
   },
   root: {
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
     borderWidth: 1,
-    paddingVertical: Spacing.xxl,
+    borderStyle: 'dashed',
+    paddingVertical: Spacing.xxxl,
     paddingHorizontal: Spacing.lg,
     alignItems: 'center',
     gap: Spacing.sm,

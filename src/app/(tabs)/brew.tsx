@@ -1,23 +1,28 @@
-import { Facts } from '@/components/brewing/facts';
+import { LiveProfile } from '@/components/brewing/pour-profile';
+import { ProfileAxis } from '@/components/brewing/profile-axis';
 import { PlanInputs } from '@/components/brewing/plan-inputs';
 import { StageEditor } from '@/components/brewing/stage-editor';
-import { BrandCard, BrandLabel } from '@/components/common/brand-card';
 import { Button, IconButton } from '@/components/common/button';
 import { ErrorState } from '@/components/common/empty-state';
 import { NumberField, SelectField } from '@/components/common/field';
 import { AppIcon } from '@/components/common/icon';
+import { GuideLink } from '@/components/common/guide-link';
+import { LabelCard } from '@/components/common/label-card';
 import { Screen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { OptionSheet } from '@/components/common/sheet';
 import { AppText } from '@/components/common/text';
-import { BrandSurface, Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useBrewDraft } from '@/contexts/brew-draft-context';
+import { useDialog } from '@/contexts/dialog-context';
 import { useSettings } from '@/contexts/settings-context';
 import { useFocusedQuery } from '@/hooks/use-database';
 import { useBrewPlan } from '@/hooks/use-brew-plan';
 import { useHaptics } from '@/hooks/use-haptics';
+import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
+import { buildTimeline } from '@/services/brewing/timeline';
 import { listGrinders } from '@/services/grinders';
 import {
   formatDuration,
@@ -34,10 +39,11 @@ import {
 import { validateRecipe } from '@/utils/validation';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 export default function BrewScreen() {
   const theme = useTheme();
+  const dialog = useDialog();
   const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const plan = useBrewPlan();
@@ -60,6 +66,7 @@ export default function BrewScreen() {
   }, [grinders, preferences.lastGrinderId, selectedGrinderId]);
 
   const grinder = grinders.find((item) => item.id === grinderId) ?? null;
+  const label = useLabel(0);
   const pourCount = plan.pours.length;
   const rangeState = grinder ? referenceStatus(grinder, grindSetting) : 'none';
   const rangeStatusText =
@@ -93,7 +100,7 @@ export default function BrewScreen() {
     ).find(Boolean);
     if (blocking) {
       haptics.warning();
-      Alert.alert(t.brew.checkPlanTitle, blocking);
+      dialog.notify({ title: t.brew.checkPlanTitle, message: blocking, tone: 'info' });
       return;
     }
     if (grinderId) {
@@ -112,6 +119,7 @@ export default function BrewScreen() {
       grindSetting,
       coffeeBeanId: null,
       notes: '',
+      labelColor: null,
       source: 'calculator',
     });
     router.push('/brewing/timer');
@@ -183,12 +191,11 @@ export default function BrewScreen() {
         </View>
       </View>
 
-      <BrandCard style={styles.summary}>
-        <BrandLabel>{t.brew.livePlan}</BrandLabel>
-        <AppText variant="metricHero" color={BrandSurface.text} style={styles.summaryTitle}>
+      <LabelCard label={label} style={styles.summary}>
+        <AppText variant="metricHero" color={label.text}>
           {formatWeight(plan.totalWaterG, true)}
         </AppText>
-        <AppText variant="small" color={BrandSurface.muted} tabular>
+        <AppText variant="small" color={label.muted} tabular>
           {t.brew.summaryLine(
             formatWeight(plan.doseG, true),
             formatRatio(plan.ratio),
@@ -196,17 +203,14 @@ export default function BrewScreen() {
             pourCount
           )}
         </AppText>
-        <View style={[styles.divider, { backgroundColor: BrandSurface.line }]} />
-        <Facts
-          tone="brand"
-          items={[
-            { label: t.common.dose, value: formatWeight(plan.doseG), unit: 'g' },
-            { label: t.common.water, value: formatWeight(plan.totalWaterG), unit: 'g' },
-            { label: t.common.ratio, value: formatRatio(plan.ratio) },
-            { label: t.common.time, value: formatDuration(plan.totalTimeS) },
-          ]}
+        <LiveProfile
+          stages={buildTimeline(plan.steps)}
+          label={label}
+          height={104}
+          style={styles.profile}
         />
-      </BrandCard>
+        <ProfileAxis label={label} totalWaterG={plan.totalWaterG} durationS={plan.totalTimeS} />
+      </LabelCard>
 
       {error ? (
         <View style={styles.section}>
@@ -285,28 +289,12 @@ export default function BrewScreen() {
         ) : null}
       </View>
 
-      <Pressable
-        accessibilityRole="button"
+      <GuideLink
+        title={t.brew.guideTitle}
+        description={t.brew.guideSubtitle}
         accessibilityLabel={t.brew.guideA11y}
-        onPress={() => router.push('/guide/water-and-ratio')}
-        onPressIn={() => haptics.fire('selection')}
-        style={({ pressed }) => [
-          styles.guideLink,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}>
-        <AppIcon name="book-open" size={17} color={theme.accent} />
-        <View style={styles.flex}>
-          <AppText variant="bodyStrong">{t.brew.guideTitle}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t.brew.guideSubtitle}
-          </AppText>
-        </View>
-        <AppIcon name="chevron-right" size={16} color={theme.textFaint} />
-      </Pressable>
+        href="/guide/water-and-ratio"
+      />
 
       <OptionSheet
         visible={grinderSheetOpen}
@@ -342,10 +330,9 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   subtitle: { marginTop: Spacing.xs },
-  summary: { marginTop: Spacing.xl, gap: Spacing.xs },
-  summaryTitle: { marginTop: Spacing.xs },
-  divider: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.md },
-  section: { marginTop: Spacing.xxl },
+  summary: { marginTop: Spacing.xl },
+  profile: { marginTop: Spacing.lg },
+  section: { marginTop: Spacing.xxxl },
   grinderSpacer: { height: Spacing.md },
   grindMetaRow: {
     flexDirection: 'row',
@@ -371,14 +358,5 @@ const styles = StyleSheet.create({
   },
   footerText: { gap: 1 },
   footerButton: { flex: 1 },
-  guideLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginTop: Spacing.xxl,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
   flex: { flex: 1 },
 });

@@ -39,6 +39,8 @@ export interface BrewDraft {
   grindSetting: number | null;
   coffeeBeanId: string | null;
   notes: string;
+  /** Index into LABEL_COLORS; null for an unsaved plan. */
+  labelColor: number | null;
   source: 'recipe' | 'calculator';
 }
 
@@ -77,6 +79,8 @@ export interface BrewSessionDetail extends BrewSession {
   ratings: BrewRatings | null;
   /** Average of the six rating categories, null when nothing is rated. */
   averageRating: number | null;
+  /** The coffee's label colour, else the recipe's; null once both are gone. */
+  labelColor: number | null;
 }
 
 export interface BrewSessionDraft {

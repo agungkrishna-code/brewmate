@@ -2,22 +2,17 @@ import { BeanRow } from '@/components/beans/bean-row';
 import { IconButton } from '@/components/common/button';
 import { Chip, ChipRow } from '@/components/common/chip';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-state';
-import { AppIcon } from '@/components/common/icon';
+import { GuideLink } from '@/components/common/guide-link';
 import { StackScreen } from '@/components/common/screen';
-import { AppText } from '@/components/common/text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useFocusedQuery } from '@/hooks/use-database';
-import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
-import { useTheme } from '@/hooks/use-theme';
 import { listBeans } from '@/services/beans';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 export default function BeansScreen() {
-  const theme = useTheme();
-  const haptics = useHaptics();
   const { t } = useTranslation();
   const [showArchived, setShowArchived] = useState(false);
   const { data, loading, error, reload } = useFocusedQuery(async (db) =>
@@ -98,42 +93,17 @@ export default function BeansScreen() {
         </>
       )}
 
-      <Pressable
-        accessibilityRole="button"
+      <GuideLink
+        title={t.beans.guideTitle}
+        description={t.beans.guideSub}
         accessibilityLabel={t.beans.guideA11y}
-        onPress={() => router.push('/guide/beans-and-freshness')}
-        onPressIn={() => haptics.fire('selection')}
-        style={({ pressed }) => [
-          styles.guideLink,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}>
-        <AppIcon name="book-open" size={17} color={theme.accent} />
-        <View style={styles.flex}>
-          <AppText variant="bodyStrong">{t.beans.guideTitle}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t.beans.guideSub}
-          </AppText>
-        </View>
-        <AppIcon name="chevron-right" size={16} color={theme.textFaint} />
-      </Pressable>
+        href="/guide/beans-and-freshness"
+      />
     </StackScreen>
   );
 }
 
 const styles = StyleSheet.create({
   list: { gap: Spacing.sm, marginTop: Spacing.lg },
-  guideLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginTop: Spacing.xxl,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
   flex: { flex: 1 },
 });

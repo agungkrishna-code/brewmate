@@ -6,6 +6,7 @@
  * picked by the user and merges it by id.
  */
 
+import { assignMissingLabelColors } from '@/database/label-colors';
 import { BACKUP_TABLES, SCHEMA_VERSION, type BackupTable } from '@/database/schema';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -18,6 +19,16 @@ interface BackupFile {
   schemaVersion: number;
   exportedAt: string;
   data: Partial<Record<BackupTable, Record<string, unknown>[]>>;
+}
+
+export type BackupFileProblem = 'notJson' | 'notBackup';
+
+/** The picked file cannot be restored. The screen words the reason in the active language. */
+export class BackupFileError extends Error {
+  constructor(readonly problem: BackupFileProblem) {
+    super(`Unusable backup file: ${problem}`);
+    this.name = 'BackupFileError';
+  }
 }
 
 export interface ImportSummary {
@@ -142,10 +153,10 @@ export async function importBackupJson(
   try {
     parsed = JSON.parse(json);
   } catch {
-    throw new Error('That file is not valid JSON.');
+    throw new BackupFileError('notJson');
   }
   if (!isBackupFile(parsed)) {
-    throw new Error('That file is not a Brewmate backup.');
+    throw new BackupFileError('notBackup');
   }
 
   const summary: ImportSummary = { tables: {}, total: 0 };
@@ -189,6 +200,7 @@ export async function importBackupJson(
         summary.tables[table] = inserted;
         summary.total += inserted;
       }
+      await assignMissingLabelColors(db);
     });
   } finally {
     await db.execAsync('PRAGMA foreign_keys = ON;');

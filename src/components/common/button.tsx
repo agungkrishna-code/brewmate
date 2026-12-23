@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -6,10 +7,18 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { FontFamily, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { FontFamily, Motion, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useHaptics } from '@/hooks/use-haptics';
+import type { LabelTone } from '@/hooks/use-label';
 import { useTheme } from '@/hooks/use-theme';
 import { AppIcon, type IconName } from './icon';
+import { PressableScale } from './pressable-scale';
 import { AppText } from './text';
 
 export type ButtonVariant =
@@ -18,9 +27,9 @@ export type ButtonVariant =
   | 'ghost'
   | 'danger'
   | 'accent'
-  | 'gold'
-  | 'inverseSecondary'
-  | 'inverseGhost';
+  /** Solid and outlined buttons on a label-coloured surface; both need `labelTone`. */
+  | 'onLabel'
+  | 'onLabelQuiet';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 /**
  * Haptic weight of a press. Defaults to `medium` (a primary action) unless
@@ -42,10 +51,12 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
   accessibilityHint?: string;
   haptic?: ButtonHaptic;
+  /** Surface the `onLabel` variants sit on. */
+  labelTone?: LabelTone;
 }
 
-const HEIGHTS: Record<ButtonSize, number> = { sm: 44, md: TouchTarget, lg: 56 };
-const PADDING: Record<ButtonSize, number> = { sm: Spacing.md, md: Spacing.lg, lg: Spacing.xl };
+const HEIGHTS: Record<ButtonSize, number> = { sm: TouchTarget, md: TouchTarget, lg: 56 };
+const PADDING: Record<ButtonSize, number> = { sm: Spacing.lg, md: Spacing.xl, lg: Spacing.xl };
 
 export function Button({
   label,
@@ -60,47 +71,36 @@ export function Button({
   style,
   accessibilityHint,
   haptic = 'medium',
+  labelTone,
 }: ButtonProps) {
   const theme = useTheme();
-  const haptics = useHaptics();
 
   const palettes: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
     primary: { bg: theme.primary, fg: theme.onPrimary },
     secondary: { bg: theme.surface, fg: theme.text, border: theme.borderStrong },
     ghost: { bg: 'transparent', fg: theme.textMuted },
-    danger: { bg: theme.dangerSoft, fg: theme.danger, border: theme.danger },
+    danger: { bg: theme.dangerSoft, fg: theme.danger },
     accent: { bg: theme.accent, fg: theme.onAccent },
-    gold: { bg: theme.accent, fg: theme.onAccent },
-    inverseSecondary: {
-      bg: '#26221E',
-      fg: '#F5F2EC',
-      border: 'rgba(245, 242, 236, 0.22)',
-    },
-    inverseGhost: {
+    onLabel: { bg: labelTone?.text ?? theme.primary, fg: labelTone?.bg ?? theme.onPrimary },
+    onLabelQuiet: {
       bg: 'transparent',
-      fg: '#D6CFC7',
+      fg: labelTone?.text ?? theme.text,
+      border: labelTone?.muted ?? theme.borderStrong,
     },
   };
   const palette = palettes[variant];
   const isDisabled = disabled || loading;
   const iconSize = size === 'lg' ? 19 : 16;
-  // Fire on touch-down, not on release: the buzz must land the millisecond
-  // the finger hits the glass, before the action's own result feedback.
-  const onPressIn = () => {
-    if (isDisabled || haptic === 'none') return;
-    haptics.fire(haptic);
-  };
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PressableScale
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: Boolean(isDisabled) }}
       disabled={isDisabled}
       onPress={onPress}
-      onPressIn={onPressIn}
-      style={({ pressed }) => [
+      haptic={haptic}
+      style={[
         styles.base,
         {
           minHeight: HEIGHTS[size],
@@ -108,7 +108,6 @@ export function Button({
           backgroundColor: palette.bg,
           borderColor: palette.border ?? 'transparent',
           borderWidth: palette.border ? 1 : 0,
-          opacity: isDisabled ? 0.45 : pressed ? 0.82 : 1,
         },
         fullWidth && styles.fullWidth,
         style,
@@ -131,7 +130,7 @@ export function Button({
           ) : null}
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -141,7 +140,11 @@ interface IconButtonProps {
   label: string;
   size?: number;
   color?: string;
-  variant?: 'plain' | 'surface' | 'accent' | 'instrument';
+  variant?: 'plain' | 'surface' | 'accent';
+  /** Colours for a button placed on a label surface. */
+  labelTone?: LabelTone;
+  /** Fills the icon, and pops it when it turns on (e.g. the favourite star). */
+  filled?: boolean;
   disabled?: boolean;
   /** Haptic weight; defaults to `light` since most icon buttons are secondary. */
   haptic?: ButtonHaptic;
@@ -151,61 +154,50 @@ export function IconButton({
   icon,
   onPress,
   label,
-  size = 44,
+  size = TouchTarget,
   color,
   variant = 'surface',
+  labelTone,
+  filled = false,
   disabled,
   haptic = 'light',
 }: IconButtonProps) {
   const theme = useTheme();
-  const haptics = useHaptics();
-  const onPressIn = () => {
-    if (disabled || haptic === 'none') return;
-    haptics.fire(haptic);
-  };
-  const backgrounds = {
-    plain: 'transparent',
-    surface: theme.surface,
-    accent: theme.accent,
-    instrument: '#26221E',
-  };
-  const borders = {
-    plain: 'transparent',
-    surface: theme.border,
-    accent: 'transparent',
-    instrument: 'rgba(245, 242, 236, 0.16)',
-  };
+  const background = labelTone
+    ? labelTone.line
+    : { plain: 'transparent', surface: theme.surface, accent: theme.accent }[variant];
   const resolved =
-    color ??
-    (variant === 'accent'
-      ? theme.onAccent
-      : variant === 'instrument'
-        ? '#F5F2EC'
-        : theme.text);
+    color ?? labelTone?.text ?? (variant === 'accent' ? theme.onAccent : theme.text);
+
+  const pop = useSharedValue(1);
+  const wasFilled = useRef(filled);
+  useEffect(() => {
+    if (filled && !wasFilled.current) {
+      pop.value = withSequence(
+        withTiming(1.35, { duration: Motion.press }),
+        withTiming(1, { duration: Motion.change })
+      );
+    }
+    wasFilled.current = filled;
+  }, [filled, pop]);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PressableScale
       accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
-      hitSlop={Math.max(4, Math.ceil((TouchTarget - size) / 2))}
       onPress={onPress}
-      onPressIn={onPressIn}
-      style={({ pressed }) => [
-        {
-          width: size,
-          height: size,
-          borderRadius: Radius.md,
-          backgroundColor: backgrounds[variant],
-          borderColor: borders[variant],
-          borderWidth: variant === 'plain' ? 0 : 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: disabled ? 0.4 : pressed ? 0.65 : 1,
-        },
+      haptic={haptic}
+      scaleTo={0.92}
+      style={[
+        styles.iconButton,
+        { width: size, height: size, backgroundColor: background },
       ]}>
-      <AppIcon name={icon} size={Math.round(size * 0.43)} color={resolved} />
-    </Pressable>
+      <Animated.View style={popStyle}>
+        <AppIcon name={icon} size={20} color={resolved} filled={filled} strokeWidth={2} />
+      </Animated.View>
+    </PressableScale>
   );
 }
 
@@ -235,7 +227,7 @@ export function SegmentedControl<T extends string>({
     <View
       style={[
         styles.segmentTrack,
-        { backgroundColor: theme.surfaceSunken, borderColor: theme.border },
+        { backgroundColor: theme.surfaceSunken },
         stretch && styles.fullWidth,
       ]}>
       {options.map((option) => {
@@ -251,12 +243,12 @@ export function SegmentedControl<T extends string>({
             style={({ pressed }) => [
               styles.segment,
               stretch && styles.flex,
-              selected && { backgroundColor: theme.surface, borderColor: theme.borderStrong },
+              selected && { backgroundColor: theme.accent },
               pressed && !selected ? { opacity: 0.7 } : null,
             ]}>
             <AppText
               variant="small"
-              color={selected ? theme.text : theme.textMuted}
+              color={selected ? theme.onAccent : theme.textMuted}
               style={selected ? styles.segmentLabelActive : undefined}>
               {option.label}
             </AppText>
@@ -269,29 +261,27 @@ export function SegmentedControl<T extends string>({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: Radius.md,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  iconButton: { borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
   smallLabel: { fontSize: 13.5 },
   fullWidth: { alignSelf: 'stretch' },
   flex: { flex: 1 },
   segmentTrack: {
     flexDirection: 'row',
-    padding: 3,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    padding: 4,
+    borderRadius: Radius.pill,
     alignSelf: 'flex-start',
     gap: 3,
   },
   segment: {
-    minHeight: 40,
+    minHeight: TouchTarget - 4,
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
-    borderRadius: Radius.sm,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

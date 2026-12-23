@@ -1,6 +1,7 @@
 import { Button } from '@/components/common/button';
 import { SelectField, SwitchRow, TextField } from '@/components/common/field';
 import { Chip, ChipRow } from '@/components/common/chip';
+import { LabelColorPicker } from '@/components/common/label-color-picker';
 import { StackScreen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { OptionSheet } from '@/components/common/sheet';
@@ -12,6 +13,7 @@ import {
   localizeRoastLevel,
 } from '@/constants/defaults';
 import { Radius, Spacing } from '@/constants/theme';
+import { useDialog } from '@/contexts/dialog-context';
 import { useDatabase } from '@/hooks/use-database';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
@@ -26,7 +28,7 @@ import {
 } from '@/utils/validation';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 interface BeanFormProps {
   initialBean?: CoffeeBeanWithStats | null;
@@ -34,6 +36,7 @@ interface BeanFormProps {
 
 export function BeanForm({ initialBean }: BeanFormProps) {
   const theme = useTheme();
+  const dialog = useDialog();
   const haptics = useHaptics();
   const db = useDatabase();
   const { lang, t } = useTranslation();
@@ -49,6 +52,7 @@ export function BeanForm({ initialBean }: BeanFormProps) {
   const [roastDate, setRoastDate] = useState(initialBean?.roastDate ?? '');
   const [tastingNotes, setTastingNotes] = useState(initialBean?.tastingNotes ?? '');
   const [notes, setNotes] = useState(initialBean?.notes ?? '');
+  const [labelColor, setLabelColor] = useState<number | null>(initialBean?.labelColor ?? null);
   const [archived, setArchived] = useState(initialBean?.isArchived ?? false);
   const [processSheet, setProcessSheet] = useState(false);
   const [roastSheet, setRoastSheet] = useState(false);
@@ -71,6 +75,7 @@ export function BeanForm({ initialBean }: BeanFormProps) {
       roastDate: roastDate.trim() || null,
       tastingNotes,
       notes,
+      labelColor,
     };
     const errors = validateBean(draft, lang);
     setFieldErrors(errors);
@@ -102,20 +107,17 @@ export function BeanForm({ initialBean }: BeanFormProps) {
     }
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!initialBean) return;
-    Alert.alert(t.beans.deleteTitle, t.beans.deleteMsg, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: async () => {
-          haptics.fire('heavy');
-          await deleteBean(db, initialBean.id);
-          router.back();
-        },
-      },
-    ]);
+    const confirmed = await dialog.confirm({
+      title: t.beans.deleteTitle,
+      message: t.beans.deleteMsg,
+      confirmLabel: t.common.delete,
+      labelColor: initialBean.labelColor,
+    });
+    if (!confirmed) return;
+    await deleteBean(db, initialBean.id);
+    router.back();
   };
 
   return (
@@ -153,6 +155,8 @@ export function BeanForm({ initialBean }: BeanFormProps) {
         required
         maxLength={80}
       />
+      <View style={styles.gap} />
+      <LabelColorPicker value={labelColor} onChange={setLabelColor} />
 
       <View style={styles.section}>
         <SectionHeader title={t.beans.originSection} subtitle={t.beans.originSectionSub} />
@@ -307,7 +311,7 @@ export function BeanForm({ initialBean }: BeanFormProps) {
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: Spacing.xxl },
+  section: { marginTop: Spacing.xxxl },
   row: { flexDirection: 'row', gap: Spacing.md },
   gap: { height: Spacing.md },
   banner: {

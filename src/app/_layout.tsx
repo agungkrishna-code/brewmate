@@ -1,6 +1,6 @@
 import { BrewDraftProvider } from '@/contexts/brew-draft-context';
+import { DialogProvider } from '@/contexts/dialog-context';
 import { SettingsProvider, useSettings } from '@/contexts/settings-context';
-import { BrandSurface } from '@/constants/theme';
 import { DATABASE_NAME, initializeDatabase } from '@/database/database';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -12,7 +12,6 @@ import {
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
-import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { Suspense, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
@@ -55,32 +54,34 @@ function AppShell() {
 
   return (
     <ThemeProvider value={navigationTheme}>
-      <BrewDraftProvider>
-        <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: theme.bg },
-            animation: 'slide_from_right',
-          }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="brewing/timer"
-            options={{ animation: 'fade', gestureEnabled: false }}
-          />
-          <Stack.Screen name="recipes/new" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="recipes/edit" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="beans/new" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="grinders/new" options={{ animation: 'slide_from_bottom' }} />
-        </Stack>
-      </BrewDraftProvider>
+      <DialogProvider>
+        <BrewDraftProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: theme.bg },
+              animation: 'slide_from_right',
+            }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="brewing/timer"
+              options={{ animation: 'fade', gestureEnabled: false }}
+            />
+            <Stack.Screen name="recipes/new" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="recipes/edit" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="beans/new" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="grinders/new" options={{ animation: 'slide_from_bottom' }} />
+          </Stack>
+        </BrewDraftProvider>
+      </DialogProvider>
     </ThemeProvider>
   );
 }
 
 export default function RootLayout() {
   return (
-    <Suspense fallback={<View style={{ flex: 1, backgroundColor: BrandSurface.bg }} />}>
+    // Matches the splash background in app.json.
+    <Suspense fallback={<View style={{ flex: 1, backgroundColor: '#1A1715' }} />}>
       <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
         <SettingsProvider>
           <AppShell />

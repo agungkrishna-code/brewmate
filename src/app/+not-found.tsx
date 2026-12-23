@@ -12,7 +12,7 @@ export default function NotFoundScreen() {
   return (
     <Screen>
       <View style={styles.root}>
-        <AppText variant="label" tone="faint" tabular>
+        <AppText variant="metric" tone="muted">
           404
         </AppText>
         <AppText variant="display" style={styles.title}>

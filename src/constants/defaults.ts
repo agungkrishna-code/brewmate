@@ -207,32 +207,57 @@ export function getDisclaimers(lang: Language) {
   return lang === 'id' ? DISCLAIMERS_ID : DISCLAIMERS;
 }
 
-const STARTER_COPY_ID: Record<string, { description: string; notes: string }> = {
-  'recipe-starter-classic-4-pour': {
-    description: 'Struktur acuan: bloom, tiga tuangan, dan penirisan perlahan.',
-    notes: 'Titik awal yang seimbang untuk kopi washed sangrai medium-light.',
-  },
-  'recipe-starter-bright-and-sweet': {
-    description: 'Dosis lebih kecil, rasio lebih longgar, cocok untuk filter roast yang floral.',
-    notes: 'Coba air sedikit lebih dingin jika rasa terasa terlalu tajam.',
-  },
-  'recipe-starter-slow-single-pour': {
-    description: 'Porsi lebih besar dengan tiga tahap tuangan yang merata.',
-    notes: 'Gunakan gilingan lebih kasar jika waktu penirisan melewati 3:30.',
-  },
-};
+/**
+ * Keyed by the seeded English text rather than the recipe id, so a description
+ * or note the user has rewritten no longer matches and is shown as written.
+ * Starter recipes are only seeded once: when their wording changes, keep the
+ * old text here for databases created by earlier versions.
+ */
+const STARTER_TEXT_TO_ID = new Map<string, string>([
+  [
+    'The reference structure: bloom, three pours, slow drawdown.',
+    'Struktur acuan: bloom, tiga tuangan, dan penirisan perlahan.',
+  ],
+  [
+    'A balanced starting point for medium-light washed coffees.',
+    'Titik awal yang seimbang untuk kopi washed sangrai medium-light.',
+  ],
+  [
+    'Smaller dose, higher ratio, built for floral filter roasts.',
+    'Dosis lebih kecil, rasio lebih longgar, cocok untuk filter roast yang floral.',
+  ],
+  // Wording seeded by v1.0.0.
+  [
+    'Smaller dose, higher ratio — built for floral filter roasts.',
+    'Dosis lebih kecil, rasio lebih longgar, cocok untuk filter roast yang floral.',
+  ],
+  [
+    'Try slightly cooler water if the cup turns sharp.',
+    'Coba air sedikit lebih dingin jika rasa terasa terlalu tajam.',
+  ],
+  [
+    'A larger cup with an even, three-stage pour.',
+    'Porsi lebih besar dengan tiga tahap tuangan yang merata.',
+  ],
+  [
+    'Use a coarser grind if the drawdown runs past 3:30.',
+    'Gunakan gilingan lebih kasar jika waktu penirisan melewati 3:30.',
+  ],
+]);
 
-export function localizeStarterRecipe<T extends { id: string; isStarter: boolean; description: string | null; notes?: string | null }>(
+function localizeStarterText(text: string | null): string | null {
+  return text == null ? text : STARTER_TEXT_TO_ID.get(text) ?? text;
+}
+
+export function localizeStarterRecipe<T extends { isStarter: boolean; description: string | null; notes?: string | null }>(
   recipe: T,
   lang: Language
 ): T {
   if (lang !== 'id' || !recipe.isStarter) return recipe;
-  const copy = STARTER_COPY_ID[recipe.id];
-  if (!copy) return recipe;
   return {
     ...recipe,
-    description: copy.description,
-    ...(recipe.notes !== undefined ? { notes: copy.notes } : {}),
+    description: localizeStarterText(recipe.description),
+    ...(recipe.notes !== undefined ? { notes: localizeStarterText(recipe.notes) } : {}),
   };
 }
 
@@ -272,6 +297,7 @@ const starterBase = {
   grindSetting: null,
   isFavorite: false,
   isStarter: true,
+  labelColor: null,
   createdAt: now,
   updatedAt: now,
 } as const;

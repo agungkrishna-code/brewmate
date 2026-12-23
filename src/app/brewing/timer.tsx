@@ -1,12 +1,14 @@
-import { BrandSurface, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useBrewDraft } from '@/contexts/brew-draft-context';
+import { useDialog } from '@/contexts/dialog-context';
 import { useSettings } from '@/contexts/settings-context';
 import { useDatabase, useQuery } from '@/hooks/use-database';
 import { useBrewingTimer } from '@/hooks/use-brewing-timer';
 import { useHaptics } from '@/hooks/use-haptics';
+import { useLabel, type LabelTone } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
-import { buildTimeline } from '@/services/brewing/timeline';
+import { buildTimeline, totalWaterOfSteps } from '@/services/brewing/timeline';
 import { StatusBar } from 'expo-status-bar';
 import { listBeans } from '@/services/beans';
 import { listGrinders } from '@/services/grinders';
@@ -23,17 +25,16 @@ import {
 import { formatDuration, formatStopwatch, formatWeight } from '@/utils/formatting';
 import { unitLabel, referenceRangeLabel } from '@/utils/grinder';
 import { AppIcon } from '@/components/common/icon';
-import { Button } from '@/components/common/button';
+import { Button, IconButton } from '@/components/common/button';
 import { NumberField, SelectField, TextField } from '@/components/common/field';
 import { StarRating } from '@/components/common/rating';
 import { BottomSheet } from '@/components/common/sheet';
 import { AppText } from '@/components/common/text';
-import { TimerRing } from '@/components/brewing/timer-ring';
+import { LiveProfile } from '@/components/brewing/pour-profile';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   BackHandler,
   Pressable,
   ScrollView,
@@ -43,6 +44,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const KEEP_AWAKE_TAG = 'brewmate-brewing';
+
+/** The next stage counts in over its last seconds, so there is time to lift the kettle. */
+const COUNT_IN_S = 3;
 
 export default function BrewingTimerScreen() {
   const { draft, clearBrew } = useBrewDraft();
@@ -57,31 +61,30 @@ export default function BrewingTimerScreen() {
 function EmptyTimer({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const label = useLabel(0);
   return (
     <View
       style={[
         styles.root,
-        {
-          paddingTop: insets.top + Spacing.xxl,
-          paddingHorizontal: Spacing.xl,
-          justifyContent: 'center',
-        },
+        styles.empty,
+        { backgroundColor: label.bg, paddingTop: insets.top + Spacing.xxl },
       ]}>
-      <StatusBar style="light" />
-      <AppText variant="h1" color={BrandSurface.text}>
+      <StatusBar style={label.isDark ? 'light' : 'dark'} />
+      <AppText variant="display" color={label.text}>
         {t.timer.emptyTitle}
       </AppText>
-      <AppText variant="small" color={BrandSurface.muted} style={styles.emptyText}>
+      <AppText variant="body" color={label.muted} style={styles.emptyText}>
         {t.timer.emptyDesc}
       </AppText>
       <Button
         label={t.timer.goToCalculator}
-        variant="accent"
+        variant="onLabel"
+        labelTone={label}
         size="lg"
         onPress={() => router.replace('/brew')}
         style={styles.emptyButton}
       />
-      <Button label={t.common.back} variant="inverseSecondary" onPress={onBack} />
+      <Button label={t.common.back} variant="onLabelQuiet" labelTone={label} onPress={onBack} />
     </View>
   );
 }
@@ -90,6 +93,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
   const insets = useSafeAreaInsets();
   const db = useDatabase();
   const theme = useTheme();
+  const dialog = useDialog();
   const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const { preferences, setLastGrinderId } = useSettings();
@@ -132,37 +136,42 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
     };
   }, [preferences.keepAwake, timer.status]);
 
+  const label = useLabel(draft.labelColor ?? 0);
+  const totalWaterG = totalWaterOfSteps(draft.steps);
   const activeStage = timer.activeStage;
-  const stageTarget = activeStage?.targetWaterG ?? 0;
+  const addedWaterG = activeStage?.addedWaterG ?? 0;
+  const countIn =
+    timer.isRunning && timer.nextStage && timer.stageRemainingS <= COUNT_IN_S
+      ? Math.max(1, Math.ceil(timer.stageRemainingS))
+      : null;
   const instruction = activeStage
     ? stageInstructions[activeStage.kind]
     : t.timer.defaultInstruction;
 
-  const exit = useCallback(() => {
-    if (timer.status === 'idle') {
-      onLeave();
-      router.back();
-      return;
+  const exit = useCallback(async () => {
+    if (timer.status !== 'idle') {
+      const confirmed = await dialog.confirm({
+        ...(timer.isFinished
+          ? {
+              title: t.timer.discardTitle,
+              message: t.timer.discardMsg,
+              confirmLabel: t.timer.discardBrew,
+              cancelLabel: t.common.back,
+            }
+          : {
+              title: t.timer.leaveTitle,
+              message: t.timer.leaveMsg,
+              confirmLabel: t.timer.leave,
+              cancelLabel: t.timer.keepBrewing,
+            }),
+        icon: 'timer',
+        labelColor: draft.labelColor ?? 0,
+      });
+      if (!confirmed) return;
     }
-    Alert.alert(
-      timer.isFinished ? t.timer.discardTitle : t.timer.leaveTitle,
-      timer.isFinished ? t.timer.discardMsg : t.timer.leaveMsg,
-      [
-        { text: t.timer.keepBrewing, style: 'cancel' },
-          {
-          text: t.timer.leave,
-          style: 'destructive',
-          onPress: () => {
-            // The React Native alert already gives a confirmed tap; this is
-            // the moment the brew is actually thrown away.
-            haptics.fire('heavy');
-            onLeave();
-            router.back();
-          },
-        },
-      ]
-    );
-  }, [haptics, onLeave, t, timer.isFinished, timer.status]);
+    onLeave();
+    router.back();
+  }, [dialog, draft.labelColor, onLeave, t, timer.isFinished, timer.status]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -185,7 +194,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
         coffeeDoseG: draft.coffeeDoseG,
         ratio: draft.ratio,
         waterTempC: draft.waterTempC,
-        totalWaterG: draft.steps[draft.steps.length - 1]?.targetWaterG ?? draft.coffeeDoseG * draft.ratio,
+        totalWaterG: totalWaterG || draft.coffeeDoseG * draft.ratio,
         bloomWaterG:
           draft.steps.find((step) => step.kind === 'bloom')?.targetWaterG ?? null,
         totalTimeS: Math.round(timer.elapsedS || timer.totalDurationS),
@@ -203,16 +212,18 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
       router.replace(`/journal/${id}`);
     } catch (caught) {
       haptics.error();
-      Alert.alert(
-        t.timer.saveErrorTitle,
-        caught instanceof Error ? caught.message : t.timer.tryAgain
-      );
+      dialog.notify({
+        title: t.timer.saveErrorTitle,
+        message: caught instanceof Error ? caught.message : t.timer.tryAgain,
+        tone: 'error',
+      });
     } finally {
       setSaving(false);
     }
   }, [
     beanId,
     db,
+    dialog,
     draft,
     grinderId,
     grindSetting,
@@ -224,6 +235,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
     t,
     timer.elapsedS,
     timer.totalDurationS,
+    totalWaterG,
   ]);
 
   const setRating = (key: RatingKey, value: number) =>
@@ -246,158 +258,108 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
     : '';
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="light" />
+    <View style={[styles.root, { backgroundColor: label.bg }]}>
+      <StatusBar style={label.isDark ? 'light' : 'dark'} />
       <View style={{ height: insets.top }} />
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.timer.leaveA11y}
-          hitSlop={6}
+        <IconButton
+          icon="chevron-down"
+          label={t.timer.leaveA11y}
+          labelTone={label}
           onPress={exit}
-          onPressIn={() => haptics.fire('selection')}
-          style={({ pressed }) => [styles.headerButton, { opacity: pressed ? 0.6 : 1 }]}>
-          <AppIcon name="chevron-down" size={22} color={BrandSurface.muted} />
-        </Pressable>
-        <View style={styles.headerCenter}>
-          <AppText variant="label" color={BrandSurface.accent}>
-            {t.timer.activeBrew}
-          </AppText>
-          <AppText variant="caption" color={BrandSurface.muted} numberOfLines={1}>
-            {draft.recipeName}
-          </AppText>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.timer.resetA11y}
-          accessibilityState={{ disabled: timer.status === 'idle' }}
-          disabled={timer.status === 'idle'}
-          hitSlop={6}
-          onPress={timer.reset}
-          onPressIn={() => {
-            if (timer.status !== 'idle') haptics.fire('heavy');
-          }}
-          style={({ pressed }) => [
-            styles.headerButton,
-            { opacity: timer.status === 'idle' ? 0.35 : pressed ? 0.6 : 1 },
-          ]}>
-          <AppIcon name="reset" size={19} color={BrandSurface.muted} />
-        </Pressable>
+          haptic="selection"
+        />
+        <AppText
+          variant="bodyStrong"
+          color={label.text}
+          numberOfLines={1}
+          align="center"
+          style={styles.flex}>
+          {draft.recipeName}
+        </AppText>
+        {/* Balances the leave button so the name stays centred. */}
+        <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Spacing.xl }]}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.ringWrap}>
-          <TimerRing
-            progress={timer.progress}
-            size={248}
-            strokeWidth={7}
-            color={BrandSurface.accent}
-            trackColor="rgba(245, 242, 236, 0.1)">
-            <AppText variant="monoLarge" color={BrandSurface.text}>
-              {formatStopwatch(timer.elapsedMs)}
-            </AppText>
-            <AppText variant="label" color={BrandSurface.accent} style={styles.ringLabel}>
-              {activeStageLabel}
-            </AppText>
-            <AppText variant="caption" color={BrandSurface.muted} tabular>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View>
+          <AppText variant="h1" color={label.text} accessibilityLiveRegion="polite">
+            {timer.isFinished ? t.timer.brewComplete : activeStageLabel}
+          </AppText>
+          {timer.isFinished ? null : (
+            <AppText variant="body" color={label.muted} tabular>
               {statusLabel}
             </AppText>
-          </TimerRing>
+          )}
         </View>
 
-        <View style={styles.stageCard}>
-          <View style={styles.stageTop}>
-            <View style={styles.flex}>
-              <AppText variant="label" color={BrandSurface.muted}>
-                {timer.isFinished ? t.timer.finalWeight : t.timer.pourTo}
-              </AppText>
-              <View style={styles.targetRow}>
-                <AppText variant="metricHero" color={BrandSurface.text} style={styles.target}>
-                  {formatWeight(timer.isFinished ? draft.coffeeDoseG * draft.ratio : stageTarget)}
-                </AppText>
-                <AppText variant="body" color={BrandSurface.muted}>
-                  g
-                </AppText>
-              </View>
-            </View>
-            <View style={styles.stageTimerBox}>
-              <AppText variant="label" color={BrandSurface.muted}>
-                {timer.nextStage ? t.timer.nextIn : t.timer.remaining}
-              </AppText>
-              <AppText variant="mono" color={BrandSurface.text} style={styles.stageTimer}>
-                {formatDuration(timer.stageRemainingS)}
-              </AppText>
-            </View>
+        <View>
+          <AppText variant="bodyStrong" color={label.muted}>
+            {timer.isFinished ? t.timer.finalWeight : t.timer.pourTo}
+          </AppText>
+          <View style={styles.targetRow}>
+            <AppText variant="target" color={label.text} maxFontSizeMultiplier={1.1}>
+              {formatWeight(timer.isFinished ? totalWaterG : (activeStage?.targetWaterG ?? 0))}
+            </AppText>
+            <AppText variant="h1" color={label.text}>
+              g
+            </AppText>
           </View>
+          <AppText variant="bodyStrong" color={label.muted} tabular>
+            {timer.isFinished
+              ? t.timer.completeMeta(
+                  formatDuration(timer.elapsedS || timer.totalDurationS),
+                  formatWeight(totalWaterG, true),
+                  formatWeight(draft.coffeeDoseG, true)
+                )
+              : addedWaterG > 0
+                ? t.timer.addInStage(formatWeight(addedWaterG, true))
+                : t.timer.noWaterInStage}
+          </AppText>
+        </View>
 
-          <AppText variant="small" color={BrandSurface.muted} style={styles.instruction}>
+        <LiveProfile
+          stages={stages}
+          label={label}
+          height={128}
+          elapsedS={timer.isFinished ? timer.totalDurationS : timer.elapsedS}
+        />
+
+        <View style={styles.clocks}>
+          <Clock
+            label={label}
+            title={t.timer.elapsed}
+            value={
+              // Rounded like the saved session, so the final time matches the journal.
+              timer.isFinished ? formatDuration(timer.elapsedS) : formatStopwatch(timer.elapsedMs)
+            }
+          />
+          {timer.isFinished ? null : (
+            <Clock
+              label={label}
+              title={timer.nextStage ? t.timer.nextIn : t.timer.remaining}
+              value={countIn != null ? String(countIn) : formatDuration(timer.stageRemainingS)}
+              solid={countIn != null}
+            />
+          )}
+        </View>
+
+        <View style={styles.guidance}>
+          <AppText variant="body" color={label.text}>
             {timer.isFinished ? t.timer.finishedInstruction : instruction}
           </AppText>
-
           {!timer.isFinished && timer.nextStage ? (
-            <View style={[styles.nextPreview, { borderTopColor: BrandSurface.line }]}>
-              <AppText variant="caption" color={BrandSurface.faint}>
-                {t.timer.nextStage}
-              </AppText>
-              <AppText variant="small" color={BrandSurface.text} tabular style={styles.flex}>
-                {t.timer.nextStageDetail(
-                  nextStageLabel,
-                  formatWeight(timer.nextStage.targetWaterG, true)
-                )}
-              </AppText>
-            </View>
+            <AppText variant="small" color={label.muted} tabular>
+              {t.timer.nextStage}:{' '}
+              {t.timer.nextStageDetail(
+                nextStageLabel,
+                timer.nextStage.addedWaterG > 0
+                  ? formatWeight(timer.nextStage.targetWaterG, true)
+                  : null
+              )}
+            </AppText>
           ) : null}
-
-          <View style={styles.rail}>
-            {stages.map((stage, index) => {
-              const done = index < timer.activeIndex || timer.isFinished;
-              const active = index === timer.activeIndex && !timer.isFinished;
-              return (
-                <View
-                  key={`${stage.label}-${index}`}
-                  style={[
-                    styles.railSegment,
-                    {
-                      backgroundColor: done
-                        ? BrandSurface.accent
-                        : active
-                          ? BrandSurface.text
-                          : 'rgba(245, 242, 236, 0.16)',
-                    },
-                  ]}
-                />
-              );
-            })}
-          </View>
-          <View style={styles.railLabels}>
-            <AppText variant="caption" color={BrandSurface.faint} tabular>
-              {stages.length > 0 ? formatDuration(stages[0].startS) : '0:00'}
-            </AppText>
-            <AppText variant="caption" color={BrandSurface.faint} tabular>
-              {formatDuration(timer.totalDurationS)}
-            </AppText>
-          </View>
         </View>
-
-        {timer.isFinished ? (
-          <View style={styles.completeCard}>
-            <AppIcon name="check-circle" size={20} color={BrandSurface.accent} />
-            <View style={styles.flex}>
-              <AppText variant="bodyStrong" color={BrandSurface.text}>
-                {t.timer.brewComplete}
-              </AppText>
-              <AppText variant="caption" color={BrandSurface.muted} tabular>
-                {t.timer.completeMeta(
-                  formatDuration(timer.elapsedS || timer.totalDurationS),
-                  formatWeight(draft.coffeeDoseG * draft.ratio, true),
-                  formatWeight(draft.coffeeDoseG, true)
-                )}
-              </AppText>
-            </View>
-          </View>
-        ) : null}
       </ScrollView>
 
       <View style={[styles.controls, { paddingBottom: Math.max(insets.bottom, Spacing.lg) }]}>
@@ -406,7 +368,8 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
             <Button
               label={t.timer.saveToJournal}
               icon="book"
-              variant="accent"
+              variant="onLabel"
+              labelTone={label}
               size="lg"
               fullWidth
               onPress={() => setSheetOpen(true)}
@@ -418,7 +381,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
               onPress={exit}
               onPressIn={() => haptics.fire('heavy')}
               style={({ pressed }) => [styles.textButton, { opacity: pressed ? 0.65 : 1 }]}>
-              <AppText variant="small" color={BrandSurface.muted}>
+              <AppText variant="small" color={label.text}>
                 {t.timer.discardBrew}
               </AppText>
             </Pressable>
@@ -434,7 +397,8 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
                     : t.timer.resume
               }
               icon={timer.status === 'idle' ? 'play' : timer.isRunning ? 'pause' : 'play'}
-              variant="accent"
+              variant="onLabel"
+              labelTone={label}
               size="lg"
               fullWidth
               onPress={timer.status === 'idle' ? timer.start : timer.toggle}
@@ -444,7 +408,8 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
               <Button
                 label={t.timer.skipStage}
                 icon="skip-forward"
-                variant="inverseSecondary"
+                variant="onLabelQuiet"
+                labelTone={label}
                 disabled={timer.status === 'idle'}
                 onPress={timer.skipStage}
                 haptic="medium"
@@ -453,7 +418,8 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
               <Button
                 label={t.timer.reset}
                 icon="reset"
-                variant="inverseSecondary"
+                variant="onLabelQuiet"
+                labelTone={label}
                 disabled={timer.status === 'idle'}
                 onPress={timer.reset}
                 haptic="heavy"
@@ -468,7 +434,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
                 // `finish` fires the completion pulse itself, so the touch
                 // stays quiet instead of buzzing twice.
                 style={({ pressed }) => [styles.textButton, { opacity: pressed ? 0.65 : 1 }]}>
-                <AppText variant="small" color={BrandSurface.muted}>
+                <AppText variant="small" color={label.text}>
                   {t.timer.finishEarly}
                 </AppText>
               </Pressable>
@@ -626,6 +592,34 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
   );
 }
 
+/** One of the two running clocks; `solid` flips it to count the next stage in. */
+function Clock({
+  label,
+  title,
+  value,
+  solid = false,
+}: {
+  label: LabelTone;
+  title: string;
+  value: string;
+  solid?: boolean;
+}) {
+  return (
+    <View
+      style={[
+        styles.clock,
+        { backgroundColor: solid ? label.text : 'transparent', borderColor: label.muted },
+      ]}>
+      <AppText variant="small" color={solid ? label.bg : label.muted} numberOfLines={1}>
+        {title}
+      </AppText>
+      <AppText variant="metricHero" color={solid ? label.bg : label.text} maxFontSizeMultiplier={1.2}>
+        {value}
+      </AppText>
+    </View>
+  );
+}
+
 function PickerOption({
   label,
   detail,
@@ -668,67 +662,37 @@ function PickerOption({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: BrandSurface.bg },
+  root: { flex: 1 },
+  empty: { paddingHorizontal: Spacing.xl, justifyContent: 'center' },
   emptyText: { marginTop: Spacing.sm },
   emptyButton: { marginTop: Spacing.xxl, marginBottom: Spacing.sm },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.md,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+  },
+  headerSpacer: { width: TouchTarget },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'space-evenly',
+    gap: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.lg,
+  },
+  targetRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.sm },
+  clocks: { flexDirection: 'row', gap: Spacing.md },
+  clock: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
-  headerButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: { flex: 1, alignItems: 'center', gap: 1 },
-  content: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
-  ringWrap: { alignItems: 'center', marginTop: Spacing.xs, marginBottom: Spacing.lg },
-  ringLabel: { marginTop: Spacing.xs },
-  stageCard: {
-    backgroundColor: BrandSurface.bgDeep,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: BrandSurface.border,
-    padding: Spacing.lg,
-    gap: Spacing.md,
-  },
-  stageTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
-  targetRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.xs },
-  target: { fontSize: 40, lineHeight: 44 },
-  stageTimerBox: { alignItems: 'flex-end', gap: 2 },
-  stageTimer: { fontSize: 20, lineHeight: 26 },
-  instruction: { lineHeight: 20 },
-  nextPreview: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingTop: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  rail: { flexDirection: 'row', gap: 4, marginTop: Spacing.xs },
-  railSegment: { flex: 1, height: 4, borderRadius: 2 },
-  railLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  completeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginTop: Spacing.md,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: BrandSurface.border,
-    backgroundColor: BrandSurface.bgDeep,
-  },
+  guidance: { gap: Spacing.sm },
   controls: {
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.md,
     gap: Spacing.sm,
   },

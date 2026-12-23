@@ -30,12 +30,14 @@ export interface BrewRecipe {
   notes: string | null;
   isFavorite: boolean;
   isStarter: boolean;
+  /** Index into LABEL_COLORS. */
+  labelColor: number | null;
   createdAt: string;
   updatedAt: string;
   steps: PourStep[];
 }
 
-export interface BrewRecipeSummary extends Omit<BrewRecipe, 'steps'> {
+export interface BrewRecipeSummary extends BrewRecipe {
   stepCount: number;
   grinderName: string | null;
   brewCount: number;
@@ -53,5 +55,7 @@ export interface RecipeDraft {
   grindSetting: number | null;
   notes: string;
   isFavorite: boolean;
+  /** Null picks the least used colour. */
+  labelColor: number | null;
   steps: PourStep[];
 }

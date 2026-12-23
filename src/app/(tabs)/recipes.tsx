@@ -1,26 +1,22 @@
 import { IconButton } from '@/components/common/button';
 import { Chip, ChipRow } from '@/components/common/chip';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-state';
-import { AppIcon } from '@/components/common/icon';
+import { GuideLink } from '@/components/common/guide-link';
 import { Screen } from '@/components/common/screen';
 import { AppText } from '@/components/common/text';
 import { RecipeCard } from '@/components/recipes/recipe-card';
 import { getDisclaimers } from '@/constants/defaults';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useFocusedQuery } from '@/hooks/use-database';
-import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
-import { useTheme } from '@/hooks/use-theme';
 import { listRecipeSummaries } from '@/services/recipes';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 type Filter = 'all' | 'favorites' | 'starters';
 
 export default function RecipesScreen() {
-  const theme = useTheme();
-  const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const disclaimers = getDisclaimers(lang);
   const [filter, setFilter] = useState<Filter>('all');
@@ -106,28 +102,12 @@ export default function RecipesScreen() {
         </View>
       )}
 
-      <Pressable
-        accessibilityRole="button"
+      <GuideLink
+        title={t.recipes.starterGuideTitle}
+        description={t.recipes.starterGuideSub}
         accessibilityLabel={t.recipes.starterGuideA11y}
-        onPress={() => router.push('/guide/v60-basics')}
-        onPressIn={() => haptics.fire('selection')}
-        style={({ pressed }) => [
-          styles.guideLink,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}>
-        <AppIcon name="book-open" size={17} color={theme.accent} />
-        <View style={styles.flex}>
-          <AppText variant="bodyStrong">{t.recipes.starterGuideTitle}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t.recipes.starterGuideSub}
-          </AppText>
-        </View>
-        <AppIcon name="chevron-right" size={16} color={theme.textFaint} />
-      </Pressable>
+        href="/guide/v60-basics"
+      />
 
       <AppText variant="caption" tone="faint" align="center" style={styles.disclaimer}>
         {disclaimers.starterRecipes}
@@ -147,15 +127,6 @@ const styles = StyleSheet.create({
   filters: { marginTop: Spacing.xl },
   list: { gap: Spacing.sm, marginTop: Spacing.lg },
   stateBox: { marginTop: Spacing.lg },
-  guideLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginTop: Spacing.xxl,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
   disclaimer: { marginTop: Spacing.lg },
   flex: { flex: 1 },
 });

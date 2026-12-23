@@ -39,6 +39,7 @@ interface SessionRow {
   clarity: number | null;
   aftertaste: number | null;
   average_rating: number | null;
+  label_color: number | null;
 }
 
 interface SessionStepRow {
@@ -89,6 +90,7 @@ function mapSession(row: SessionRow): BrewSessionDetail {
     steps: [],
     ratings: hasAnyRating(ratings) ? ratings : null,
     averageRating: row.average_rating,
+    labelColor: row.label_color,
   };
 }
 
@@ -98,9 +100,12 @@ const SESSION_SELECT = `
          s.grind_setting, s.coffee_dose_g, s.ratio, s.water_temp_c, s.total_water_g,
          s.bloom_water_g, s.total_time_s, s.notes, s.created_at,
          r.acidity, r.sweetness, r.bitterness, r.body, r.clarity, r.aftertaste,
-         ${RATING_AVG} AS average_rating
+         ${RATING_AVG} AS average_rating,
+         COALESCE(cb.label_color, br.label_color) AS label_color
     FROM brew_sessions s
     LEFT JOIN brew_session_ratings r ON r.session_id = s.id
+    LEFT JOIN coffee_beans cb ON cb.id = s.coffee_bean_id
+    LEFT JOIN brew_recipes br ON br.id = s.recipe_id
 `;
 
 export async function listSessions(

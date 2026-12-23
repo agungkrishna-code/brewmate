@@ -1,7 +1,7 @@
 import { IconButton } from '@/components/common/button';
 import { Chip, ChipRow } from '@/components/common/chip';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-state';
-import { AppIcon } from '@/components/common/icon';
+import { GuideLink } from '@/components/common/guide-link';
 import { Screen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { OptionSheet } from '@/components/common/sheet';
@@ -9,22 +9,18 @@ import { MetricStrip } from '@/components/common/stat';
 import { AppText } from '@/components/common/text';
 import { SessionCard } from '@/components/journal/session-card';
 import { localizeProcessMethod, localizeRoastLevel } from '@/constants/defaults';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useFocusedQuery } from '@/hooks/use-database';
-import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
-import { useTheme } from '@/hooks/use-theme';
 import { listBeans } from '@/services/beans';
 import { listGrinders } from '@/services/grinders';
 import { getBrewStats, listSessions } from '@/services/journal';
 import { formatDate, formatRating } from '@/utils/formatting';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 export default function JournalScreen() {
-  const theme = useTheme();
-  const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const [grinderFilter, setGrinderFilter] = useState<string | null>(null);
   const [beanFilter, setBeanFilter] = useState<string | null>(null);
@@ -166,28 +162,12 @@ export default function JournalScreen() {
         </>
       )}
 
-      <Pressable
-        accessibilityRole="button"
+      <GuideLink
+        title={t.journal.guideTitle}
+        description={t.journal.guideSub}
         accessibilityLabel={t.journal.guideA11y}
-        onPress={() => router.push('/guide/taste-troubleshooting')}
-        onPressIn={() => haptics.fire('selection')}
-        style={({ pressed }) => [
-          styles.guideLink,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}>
-        <AppIcon name="book-open" size={17} color={theme.accent} />
-        <View style={styles.flex}>
-          <AppText variant="bodyStrong">{t.journal.guideTitle}</AppText>
-          <AppText variant="caption" tone="muted">
-            {t.journal.guideSub}
-          </AppText>
-        </View>
-        <AppIcon name="chevron-right" size={16} color={theme.textFaint} />
-      </Pressable>
+        href="/guide/taste-troubleshooting"
+      />
 
       <OptionSheet
         visible={grinderSheet}
@@ -234,15 +214,6 @@ const styles = StyleSheet.create({
   filters: { marginTop: Spacing.lg },
   listHeader: { marginTop: Spacing.xl },
   list: { gap: Spacing.sm },
-  section: { marginTop: Spacing.xxl },
-  guideLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginTop: Spacing.xxl,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
+  section: { marginTop: Spacing.xxxl },
   flex: { flex: 1 },
 });

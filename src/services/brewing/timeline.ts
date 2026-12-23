@@ -30,6 +30,29 @@ export function buildTimeline(steps: PourStep[]): TimelineStage[] {
   });
 }
 
+export interface ProfileBlock {
+  kind: TimelineStage['kind'];
+  /** Share of the total brew time, 0–1. */
+  width: number;
+  /** Cumulative target as a share of the total water, 0–1. */
+  height: number;
+}
+
+/**
+ * The pour profile: one block per stage, as wide as it lasts and as tall as
+ * the scale reading it ends on.
+ */
+export function pourProfile(stages: TimelineStage[]): ProfileBlock[] {
+  const duration = timelineDuration(stages);
+  const water = totalWaterOfSteps(stages);
+  if (duration <= 0 || water <= 0) return [];
+  return stages.map((stage) => ({
+    kind: stage.kind,
+    width: (stage.endS - stage.startS) / duration,
+    height: Math.min(1, Math.max(0, stage.targetWaterG / water)),
+  }));
+}
+
 export function timelineDuration(stages: TimelineStage[]): number {
   if (stages.length === 0) return 0;
   return stages[stages.length - 1].endS;
@@ -84,6 +107,7 @@ export function brewDraftFromRecipe(recipe: BrewRecipe): BrewDraft {
     grindSetting: recipe.grindSetting,
     coffeeBeanId: null,
     notes: recipe.notes ?? '',
+    labelColor: recipe.labelColor,
     source: 'recipe',
   };
 }
@@ -110,6 +134,7 @@ export function defaultBrewDraft(): BrewDraft {
     grindSetting: null,
     coffeeBeanId: null,
     notes: '',
+    labelColor: null,
     source: 'calculator',
   };
 }

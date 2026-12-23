@@ -1,6 +1,7 @@
 /** Recipe library with nested pour steps. */
 
 import type { BrewRecipe, BrewRecipeSummary, PourStep, RecipeDraft, StepKind } from '@/types';
+import { resolveLabelColor } from '@/database/label-colors';
 import { createId } from '@/utils/id';
 import { stepsDuration } from '@/services/brewing/timeline';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -21,6 +22,7 @@ interface RecipeRow {
   notes: string | null;
   is_favorite: number;
   is_starter: number;
+  label_color: number | null;
   created_at: string;
   updated_at: string;
   step_count?: number;
@@ -55,6 +57,7 @@ function mapRecipe(row: RecipeRow, steps: PourStep[]): BrewRecipe {
     notes: row.notes,
     isFavorite: row.is_favorite === 1,
     isStarter: row.is_starter === 1,
+    labelColor: row.label_color,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     steps,
@@ -75,8 +78,22 @@ function mapStep(row: StepRow): PourStep {
 const RECIPE_COLUMNS = `
   r.id, r.name, r.description, r.coffee_dose_g, r.ratio, r.total_water_g, r.water_temp_c,
   r.bloom_multiplier, r.bloom_duration_s, r.grinder_profile_id, r.grind_setting,
-  r.target_time_s, r.notes, r.is_favorite, r.is_starter, r.created_at, r.updated_at
+  r.target_time_s, r.notes, r.is_favorite, r.is_starter, r.label_color,
+  r.created_at, r.updated_at
 `;
+
+async function stepsByRecipe(db: SQLiteDatabase): Promise<Map<string, PourStep[]>> {
+  const rows = await db.getAllAsync<StepRow>(
+    'SELECT * FROM brew_pour_steps ORDER BY recipe_id, step_order ASC'
+  );
+  const grouped = new Map<string, PourStep[]>();
+  for (const step of rows) {
+    const list = grouped.get(step.recipe_id) ?? [];
+    list.push(mapStep(step));
+    grouped.set(step.recipe_id, list);
+  }
+  return grouped;
+}
 
 export async function listRecipeSummaries(db: SQLiteDatabase): Promise<BrewRecipeSummary[]> {
   const rows = await db.getAllAsync<RecipeRow>(
@@ -89,8 +106,9 @@ export async function listRecipeSummaries(db: SQLiteDatabase): Promise<BrewRecip
       ORDER BY r.is_favorite DESC, r.name COLLATE NOCASE ASC`
   );
 
+  const steps = await stepsByRecipe(db);
   return rows.map((row) => ({
-    ...mapRecipe(row, []),
+    ...mapRecipe(row, steps.get(row.id) ?? []),
     stepCount: row.step_count ?? 0,
     brewCount: row.brew_count ?? 0,
     grinderName: row.grinder_name ?? null,
@@ -102,16 +120,8 @@ export async function listRecipes(db: SQLiteDatabase): Promise<BrewRecipe[]> {
     `SELECT ${RECIPE_COLUMNS} FROM brew_recipes r
       ORDER BY r.is_favorite DESC, r.name COLLATE NOCASE ASC`
   );
-  const stepRows = await db.getAllAsync<StepRow>(
-    'SELECT * FROM brew_pour_steps ORDER BY recipe_id, step_order ASC'
-  );
-  const grouped = new Map<string, PourStep[]>();
-  for (const step of stepRows) {
-    const list = grouped.get(step.recipe_id) ?? [];
-    list.push(mapStep(step));
-    grouped.set(step.recipe_id, list);
-  }
-  return rows.map((row) => mapRecipe(row, grouped.get(row.id) ?? []));
+  const steps = await stepsByRecipe(db);
+  return rows.map((row) => mapRecipe(row, steps.get(row.id) ?? []));
 }
 
 export async function getRecipe(db: SQLiteDatabase, id: string): Promise<BrewRecipe | null> {
@@ -160,7 +170,8 @@ export async function getLastUsedRecipe(db: SQLiteDatabase): Promise<BrewRecipe 
   return newest ? getRecipe(db, newest.id) : null;
 }
 
-async function replaceSteps(db: SQLiteDatabase, recipeId: string, steps: PourStep[]) {  await db.runAsync('DELETE FROM brew_pour_steps WHERE recipe_id = ?', [recipeId]);
+async function replaceSteps(db: SQLiteDatabase, recipeId: string, steps: PourStep[]) {
+  await db.runAsync('DELETE FROM brew_pour_steps WHERE recipe_id = ?', [recipeId]);
   const ordered = [...steps].sort((a, b) => a.stepOrder - b.stepOrder);
   for (let index = 0; index < ordered.length; index += 1) {
     const step = ordered[index];
@@ -192,14 +203,15 @@ export async function createRecipe(db: SQLiteDatabase, draft: RecipeDraft): Prom
   const now = new Date().toISOString();
   const targetTimeS = stepsDuration(draft.steps);
   const totalWaterG = totalWaterFromDraft(draft);
+  const labelColor = await resolveLabelColor(db, 'brew_recipes', draft.labelColor);
 
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       `INSERT INTO brew_recipes (
         id, name, description, coffee_dose_g, ratio, total_water_g, water_temp_c,
         bloom_multiplier, bloom_duration_s, grinder_profile_id, grind_setting,
-        target_time_s, notes, is_favorite, is_starter, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        target_time_s, notes, is_favorite, is_starter, label_color, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
       [
         id,
         draft.name.trim(),
@@ -215,6 +227,7 @@ export async function createRecipe(db: SQLiteDatabase, draft: RecipeDraft): Prom
         targetTimeS,
         draft.notes.trim() || null,
         draft.isFavorite ? 1 : 0,
+        labelColor,
         now,
         now,
       ]
@@ -238,7 +251,7 @@ export async function updateRecipe(
           SET name = ?, description = ?, coffee_dose_g = ?, ratio = ?, total_water_g = ?,
               water_temp_c = ?, bloom_multiplier = ?, bloom_duration_s = ?,
               grinder_profile_id = ?, grind_setting = ?, target_time_s = ?, notes = ?,
-              is_favorite = ?, updated_at = ?
+              is_favorite = ?, label_color = COALESCE(?, label_color), updated_at = ?
         WHERE id = ?`,
       [
         draft.name.trim(),
@@ -254,6 +267,7 @@ export async function updateRecipe(
         targetTimeS,
         draft.notes.trim() || null,
         draft.isFavorite ? 1 : 0,
+        draft.labelColor,
         new Date().toISOString(),
         id,
       ]
@@ -281,6 +295,8 @@ export async function duplicateRecipe(
     grindSetting: source.grindSetting,
     notes: source.notes ?? '',
     isFavorite: false,
+    // A copy gets its own colour so the two stay apart in the list.
+    labelColor: null,
     steps: source.steps,
   });
 }
@@ -314,6 +330,7 @@ export function recipeToDraft(recipe: BrewRecipe): RecipeDraft {
     grindSetting: recipe.grindSetting,
     notes: recipe.notes ?? '',
     isFavorite: recipe.isFavorite,
+    labelColor: recipe.labelColor,
     steps: recipe.steps,
   };
 }

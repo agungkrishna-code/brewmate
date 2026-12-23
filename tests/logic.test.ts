@@ -12,6 +12,7 @@ import { calculateBrew, pourLabel, stepAmountsFromSteps } from '@/services/calcu
 import {
   brewProgress,
   buildTimeline,
+  pourProfile,
   stageIndexAt,
   timelineDuration,
   waterTargetAt,
@@ -30,7 +31,9 @@ import {
 import { clicksForSetting, macroStepsFor, referenceStatus } from '@/utils/grinder';
 import { formatDuration, formatRatio, formatRoastDate, formatStopwatch, formatWeight, greeting } from '@/utils/formatting';
 import { validateBean, validateGrinder, validateRecipe } from '@/utils/validation';
-import { EMPTY_GRINDER_DRAFT, STARTER_RECIPES } from '@/constants/defaults';
+import { EMPTY_GRINDER_DRAFT, STARTER_RECIPES, localizeStarterRecipe } from '@/constants/defaults';
+import { LABEL_COLORS, labelColorAt, labelColorForId, nextLabelColor } from '@/constants/label-colors';
+import { Themes } from '@/constants/theme';
 import { GUIDE_ARTICLES, getGuideArticles } from '@/constants/guide';
 import { resolveLanguage } from '@/i18n';
 import { BUILTIN_GRINDERS } from '@/database/seed';
@@ -296,6 +299,7 @@ test('bean and grinder validation catches invalid dates and inverted ranges', ()
     roastDate: '2026-11-01',
     tastingNotes: '',
     notes: '',
+    labelColor: null,
   };
   assert.deepEqual(validateBean(baseBean), {});
   const badBean = validateBean({
@@ -358,4 +362,102 @@ test('Indonesian translations cover all guide articles, formatting and labels', 
   assert.equal(pourLabel(0, 1, 'id'), 'Tuang tunggal');
   assert.equal(greeting(new Date(2026, 0, 1, 9, 0), 'id'), 'Selamat pagi');
   assert.equal(formatRoastDate(null, 'id'), 'Tanggal sangrai belum diisi');
+});
+
+test('starter recipes are translated until the user edits them', () => {
+  for (const recipe of STARTER_RECIPES) {
+    const localized = localizeStarterRecipe(recipe, 'id');
+    assert.notEqual(localized.description, recipe.description, `${recipe.name} description`);
+    assert.notEqual(localized.notes, recipe.notes, `${recipe.name} notes`);
+    assert.equal(localizeStarterRecipe(recipe, 'en'), recipe);
+  }
+
+  const [classic, bright] = STARTER_RECIPES;
+  const translated = localizeStarterRecipe(classic, 'id');
+
+  // Each field is judged on its own: editing one leaves the other translated.
+  const editedNotes = localizeStarterRecipe({ ...classic, notes: 'Catatan saya' }, 'id');
+  assert.equal(editedNotes.notes, 'Catatan saya');
+  assert.equal(editedNotes.description, translated.description);
+
+  const editedDescription = localizeStarterRecipe({ ...classic, description: 'My version' }, 'id');
+  assert.equal(editedDescription.description, 'My version');
+  assert.equal(editedDescription.notes, translated.notes);
+
+  const cleared = localizeStarterRecipe({ ...classic, description: null, notes: null }, 'id');
+  assert.equal(cleared.description, null);
+  assert.equal(cleared.notes, null);
+
+  // Databases created by v1.0.0 still hold that release's wording.
+  const fromV1 = {
+    ...bright,
+    description: 'Smaller dose, higher ratio — built for floral filter roasts.',
+  };
+  assert.equal(
+    localizeStarterRecipe(fromV1, 'id').description,
+    localizeStarterRecipe(bright, 'id').description
+  );
+});
+
+test('the pour profile spans the whole brew and ends on the total water', () => {
+  for (const recipe of STARTER_RECIPES) {
+    const stages = buildTimeline(recipe.steps);
+    const profile = pourProfile(stages);
+    assert.equal(profile.length, stages.length, recipe.name);
+    assert.ok(Math.abs(sum(profile.map((block) => block.width)) - 1) < 1e-9, recipe.name);
+    assert.equal(profile[profile.length - 1].height, 1, recipe.name);
+    profile.forEach((block, index) => {
+      assert.ok(Math.abs(block.width - stages[index].durationS / recipe.targetTimeS) < 1e-9);
+      assert.equal(block.height, stages[index].targetWaterG / recipe.totalWaterG);
+      if (index > 0) assert.ok(block.height >= profile[index - 1].height);
+    });
+  }
+  assert.deepEqual(pourProfile([]), []);
+});
+
+test('new recipes and coffees get the least used label colour', () => {
+  assert.equal(nextLabelColor([]), 0);
+  assert.equal(nextLabelColor([0, 1, null]), 2);
+  assert.equal(nextLabelColor([0, 2]), 1);
+  // Every colour is used once before any repeats, and bad data is ignored.
+  const used: number[] = [];
+  for (let i = 0; i < LABEL_COLORS.length; i += 1) used.push(nextLabelColor(used));
+  assert.equal(new Set(used).size, LABEL_COLORS.length);
+  assert.equal(nextLabelColor([...used, 99, -1]), 0);
+
+  assert.equal(labelColorAt(null), null);
+  assert.equal(labelColorAt(99), null);
+  assert.equal(labelColorAt(1.5), null);
+  assert.equal(labelColorAt(2)?.key, 'teal');
+  assert.equal(labelColorForId('grinder-x'), labelColorForId('grinder-x'));
+  assert.notEqual(labelColorForId(BUILTIN_GRINDERS[0].id), labelColorForId(BUILTIN_GRINDERS[1].id));
+});
+
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, blue] = [1, 3, 5]
+      .map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * blue;
+  };
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+test('text stays readable on every label and theme surface', () => {
+  for (const label of LABEL_COLORS) {
+    assert.ok(contrast(label.text, label.bg) >= 4.5, `${label.key} text`);
+    assert.ok(contrast(label.muted, label.bg) >= 4.5, `${label.key} muted`);
+    assert.ok(contrast(label.profile, label.bg) >= 3, `${label.key} profile`);
+  }
+  for (const theme of Object.values(Themes)) {
+    for (const surface of [theme.bg, theme.surface, theme.surfaceSunken, theme.accentSoft]) {
+      for (const text of [theme.text, theme.textMuted, theme.textFaint]) {
+        assert.ok(contrast(text, surface) >= 4.5, `${theme.mode} ${text} on ${surface}`);
+      }
+    }
+    assert.ok(contrast(theme.onAccent, theme.accent) >= 4.5, `${theme.mode} accent`);
+    assert.ok(contrast(theme.danger, theme.dangerSoft) >= 4.5, `${theme.mode} danger`);
+    assert.ok(contrast(theme.borderStrong, theme.surface) >= 3, `${theme.mode} field border`);
+  }
 });

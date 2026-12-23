@@ -8,6 +8,7 @@
 
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { addLabelColorColumns, assignMissingLabelColors } from './label-colors';
 import { SCHEMA_V1 } from './schema';
 import { ensureBuiltinGrinders, seedStarterRecipes } from './seed';
 
@@ -25,6 +26,14 @@ export const MIGRATIONS: Migration[] = [
       await db.execAsync(SCHEMA_V1);
       await ensureBuiltinGrinders(db);
       await seedStarterRecipes(db);
+    },
+  },
+  {
+    version: 2,
+    label: 'Label colours for recipes and coffees',
+    up: async (db) => {
+      await addLabelColorColumns(db);
+      await assignMissingLabelColors(db);
     },
   },
 ];

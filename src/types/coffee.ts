@@ -25,6 +25,8 @@ export interface CoffeeBean {
   tastingNotes: string | null;
   notes: string | null;
   isArchived: boolean;
+  /** Index into LABEL_COLORS. */
+  labelColor: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -41,6 +43,8 @@ export interface CoffeeBeanDraft {
   roastDate: string | null;
   tastingNotes: string;
   notes: string;
+  /** Null picks the least used colour. */
+  labelColor: number | null;
 }
 
 export interface CoffeeBeanWithStats extends CoffeeBean {

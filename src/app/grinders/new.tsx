@@ -253,7 +253,7 @@ export default function NewGrinderScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: Spacing.xxl },
+  section: { marginTop: Spacing.xxxl },
   row: { flexDirection: 'row', gap: Spacing.md },
   gap: { height: Spacing.md },
   banner: {

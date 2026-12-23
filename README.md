@@ -24,9 +24,10 @@ and any number of pour stages. Fields use docked −/+ steppers, the live plan
 reads back dose, water, ratio and time, and every stage is editable. The water
 always adds up: the final stage lands exactly on the total, to 0.1 g.
 
-**Brewing timer** — a full-screen charcoal instrument with a ticked progress
-ring, the current stage, the cumulative scale target, the instruction for that
-stage and a preview of the next pour. Pause, resume, skip a stage, reset. Elapsed
+**Brewing timer** — a full screen in the recipe's label colour. The number to
+read on the scale is the largest thing on it, above the pour profile filling up
+with time, the instruction for that stage and a preview of the next pour. The
+last three seconds before a stage change count down. Pause, resume, skip a stage, reset. Elapsed
 time is derived from wall-clock timestamps, so backgrounding the app or a slow JS
 thread never drifts the timer. The screen stays awake while brewing, and every
 control answers with a semantic haptic: start/pause and skip carry a firmer
@@ -100,7 +101,7 @@ library strip (coffees, recipes, brews), JSON export and restore, plus a
 </table>
 
 Captured from the current development build on a Pixel 9 API 37 emulator, in
-light mode. The timer keeps its charcoal instrument surface in both themes.
+light mode. Label colours are the same in both themes.
 
 ---
 
@@ -129,10 +130,10 @@ The manufacturer reference is shown as a fact. Your own working range, stored as
 - Expo Router (file-based routing, JavaScript tabs)
 - `expo-sqlite` with `PRAGMA user_version` migrations
 - React Context + hooks for state (no Redux, no external state library)
-- `react-native-svg` for the timer ring
+- `react-native-reanimated` for motion, which follows the system animation setting
 - `expo-haptics`, `expo-keep-awake`, `expo-file-system`, `expo-sharing`,
   `expo-document-picker`
-- React Native `StyleSheet` only — no UI framework, no downloaded fonts
+- React Native `StyleSheet` only — no UI framework
 - `lucide-react-native` for icons, wrapped once in `AppIcon` with a uniform
   1.65 stroke — one icon set across the whole app
 
@@ -162,11 +163,11 @@ src/
     settings/index.tsx       theme, language, haptics, backup, about
   components/
     common/                  text, icon, screen, button, field, sheet, section,
-                             stat, empty-state, rating, brand-card
-    brewing/                 plan inputs, stage editor, stage list, timer ring
+                             stat, empty-state, rating, label-card, guide-link
+    brewing/                 plan inputs, stage editor, stage list, pour profile
     recipes/  grinder/  journal/  beans/
-  constants/                 theme tokens, defaults, starter recipes, guide content (en + id)
-  contexts/                  settings (preferences) and the in-memory brew draft
+  constants/                 theme tokens, label colours, defaults, starter recipes, guide content (en + id)
+  contexts/                  settings (preferences), dialogs and the in-memory brew draft
   database/                  schema, migrations, seeds, bootstrap
   hooks/                     use-brew-plan, use-brewing-timer, use-database,
                              use-haptics, use-language, use-theme
@@ -503,23 +504,22 @@ Notes:
 
 ## Design notes
 
-- One system, two moods. Light is warm stone paper (`#F4F1EB` page, `#FAF8F4`
-  surface); dark is matte charcoal (`#131110` page, `#1E1B18` surface). A single
-  muted copper-amber accent (`#A66334` light, `#C98A56` dark) is reserved for
-  primary actions and active states.
-- The hero cards and the running timer sit on a fixed charcoal "instrument"
-  surface (`#1A1715`, deep `#12100E`) in both themes, so the app keeps one
-  signature whether the room is bright or dark.
-- Structure over decoration: hairline borders, 4–14 px radii, no gradients and
-  no drop shadows. Spacing comes from one scale so screens share the same
-  rhythm.
-- Type: system serif for editorial headings, system sans for UI, and tabular
-  numerals for every dose, ratio, time, temperature and metric so figures never
-  jitter. No downloaded fonts, so first launch stays instant and offline.
+- Label colours: every recipe and coffee wears one of eight colours, like the
+  label on a bag of beans. New ones get the least used colour, and it can be
+  changed in the form. Names and pour profiles always accompany the colour.
+- Pour profile: a staircase of cumulative scale targets over time, drawn from
+  the recipe's own stages, so each recipe has a shape of its own.
+- Colour is for content. Buttons, tabs and selection stay ink on a neutral
+  ground (`#F1F3F1` light, `#121415` dark); red is reserved for deleting.
+- Text on every label and theme surface keeps at least 4.5:1 contrast, checked
+  by `npm test`.
+- Type: Archivo (SIL OFL, `assets/fonts/`), embedded in the app so nothing is
+  downloaded, with tabular numerals for every dose, ratio, time and temperature.
+- Motion is short (120–220 ms) and only marks a change of state.
 - Icons: one library only, `lucide-react-native`, wrapped in `AppIcon` at a
   uniform 1.65 stroke. No mixed outline/filled sets and no emoji.
-- Components: `AppText` variants (including `metricHero`, `metric`,
-  `metricSmall` and `mono`), `Button`/`IconButton`, a docked-stepper
+- Components: `AppText` variants (including `target`, `metricHero`,
+  `metric` and `metricSmall`), `Button`/`IconButton`, a docked-stepper
   `NumberField`, `MetricStrip`, compact `EmptyState` with `LoadingState` and
   `ErrorState`, and a keyboard-aware `BottomSheet`. Screens compose them; no
   screen owns SQL — all queries live in `services/`.

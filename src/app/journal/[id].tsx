@@ -1,18 +1,23 @@
 import { Facts } from '@/components/brewing/facts';
-import { BrandCard, BrandLabel } from '@/components/common/brand-card';
+import { LiveProfile } from '@/components/brewing/pour-profile';
+import { ProfileAxis } from '@/components/brewing/profile-axis';
+import { StageList } from '@/components/brewing/stage-list';
 import { Button, IconButton } from '@/components/common/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-state';
 import { TextField } from '@/components/common/field';
 import { StarRating, RatingBar } from '@/components/common/rating';
-import { Screen } from '@/components/common/screen';
+import { AppIcon } from '@/components/common/icon';
+import { LabelHeader, Screen } from '@/components/common/screen';
 import { DataRow, SectionHeader } from '@/components/common/section';
 import { BottomSheet } from '@/components/common/sheet';
 import { AppText } from '@/components/common/text';
-import { EMPTY_RATINGS, getRatingCategories, localizeStepLabel } from '@/constants/defaults';
-import { BrandSurface, Radius, Spacing } from '@/constants/theme';
+import { EMPTY_RATINGS, getRatingCategories } from '@/constants/defaults';
+import { Radius, Spacing } from '@/constants/theme';
 import { useBrewDraft } from '@/contexts/brew-draft-context';
+import { useDialog } from '@/contexts/dialog-context';
 import { useDatabase, useFocusedQuery } from '@/hooks/use-database';
 import { useHaptics } from '@/hooks/use-haptics';
+import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import { buildTimeline } from '@/services/brewing/timeline';
@@ -31,11 +36,11 @@ import {
 import { formatSetting } from '@/utils/grinder';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 export default function SessionDetailScreen() {
   const theme = useTheme();
-  const haptics = useHaptics();
+  const dialog = useDialog();
   const db = useDatabase();
   const { lang, t } = useTranslation();
   const ratingCategories = getRatingCategories(lang);
@@ -55,23 +60,21 @@ export default function SessionDetailScreen() {
     sessionId
   );
 
+  const label = useLabel(data?.session.labelColor);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const confirmDelete = useCallback(() => {
+  const confirmDelete = useCallback(async () => {
     if (!data) return;
-    Alert.alert(t.journal.deleteTitle, t.journal.deleteMsg, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: async () => {
-          haptics.fire('heavy');
-          await deleteSession(db, data.session.id);
-          router.back();
-        },
-      },
-    ]);
-  }, [data, db, haptics, t]);
+    const confirmed = await dialog.confirm({
+      title: t.journal.deleteTitle,
+      message: t.journal.deleteMsg,
+      confirmLabel: t.common.delete,
+      labelColor: data.session.labelColor,
+    });
+    if (!confirmed) return;
+    await deleteSession(db, data.session.id);
+    router.back();
+  }, [data, db, dialog, t]);
 
   const brewAgain = useCallback(() => {
     if (!data) return;
@@ -105,6 +108,7 @@ export default function SessionDetailScreen() {
       grindSetting: session.grindSetting,
       coffeeBeanId: session.coffeeBeanId,
       notes: '',
+      labelColor: session.labelColor,
       source: 'recipe',
     });
     router.push('/brewing/timer');
@@ -166,6 +170,7 @@ export default function SessionDetailScreen() {
 
   return (
     <Screen
+      label={label}
       footer={
         <View style={[styles.footer, { backgroundColor: theme.bg, borderTopColor: theme.border }]}>
           <Button
@@ -178,39 +183,63 @@ export default function SessionDetailScreen() {
           />
         </View>
       }>
-      <View style={styles.topBar}>
-        <IconButton icon="chevron-left" label={t.common.back} onPress={() => router.back()} />
-        <View style={styles.flex} />
-        <IconButton icon="trash" label={t.journal.deleteSessionA11y} onPress={confirmDelete} />
-      </View>
-
-      <View style={styles.titleBlock}>
-        <AppText variant="caption" tone="faint" tabular>
-          {formatDateTime(session.brewedAt, lang)}
-        </AppText>
-        <AppText variant="display">{title}</AppText>
-        {session.beanNameSnapshot && session.recipeNameSnapshot ? (
-          <AppText variant="small" tone="muted">
-            {t.journal.brewedWith(session.recipeNameSnapshot)}
-          </AppText>
-        ) : null}
-      </View>
-
-      <BrandCard style={styles.hero}>
-        <BrandLabel>{t.journal.tastingScore}</BrandLabel>
-        <View style={styles.heroScoreRow}>
-          <AppText variant="metricHero" color={BrandSurface.text}>
-            {averageValue != null ? formatRating(averageValue) : t.journal.notRated}
-          </AppText>
-          {averageValue != null ? (
-            <AppText variant="small" color={BrandSurface.muted} tabular>
-              / 5
+      <LabelHeader
+        label={label}
+        actions={
+          <IconButton
+            icon="trash"
+            labelTone={label}
+            label={t.journal.deleteSessionA11y}
+            onPress={confirmDelete}
+          />
+        }>
+        <View style={styles.titleRow}>
+          <View style={styles.flex}>
+            <AppText variant="display" color={label.text}>
+              {title}
             </AppText>
-          ) : null}
+            <AppText variant="small" color={label.muted} tabular>
+              {formatDateTime(session.brewedAt, lang)}
+            </AppText>
+            {session.beanNameSnapshot && session.recipeNameSnapshot ? (
+              <AppText variant="small" color={label.muted}>
+                {t.journal.brewedWith(session.recipeNameSnapshot)}
+              </AppText>
+            ) : null}
+          </View>
+          <View
+            style={styles.score}
+            accessible
+            accessibilityLabel={`${t.journal.tastingScore}: ${
+              averageValue != null ? formatRating(averageValue) : t.journal.notRated
+            }`}>
+            {averageValue != null ? (
+              <>
+                <AppText variant="metricHero" color={label.text}>
+                  {formatRating(averageValue)}
+                </AppText>
+                <AppIcon name="star" size={18} color={label.text} filled />
+              </>
+            ) : (
+              <AppText variant="small" color={label.muted}>
+                {t.journal.notRated}
+              </AppText>
+            )}
+          </View>
         </View>
-        <View style={[styles.divider, { backgroundColor: BrandSurface.line }]} />
+        {timeline.length > 0 ? (
+          <>
+            <LiveProfile stages={timeline} label={label} height={104} style={styles.profile} />
+            <ProfileAxis
+              label={label}
+              totalWaterG={session.totalWaterG}
+              durationS={timeline[timeline.length - 1].endS}
+            />
+          </>
+        ) : null}
         <Facts
-          tone="brand"
+          label={label}
+          style={styles.facts}
           items={[
             { label: t.common.dose, value: formatWeight(session.coffeeDoseG), unit: 'g' },
             { label: t.common.water, value: formatWeight(session.totalWaterG), unit: 'g' },
@@ -218,7 +247,7 @@ export default function SessionDetailScreen() {
             { label: t.common.time, value: formatDuration(session.totalTimeS) },
           ]}
         />
-      </BrandCard>
+      </LabelHeader>
 
       <View style={styles.section}>
         <SectionHeader
@@ -232,6 +261,8 @@ export default function SessionDetailScreen() {
               key={category.key}
               label={category.label}
               value={session.ratings?.[category.key] ?? null}
+              // Whichever shade of the label stands out on the card.
+              color={label.isDark === (theme.mode === 'dark') ? label.profile : label.bg}
             />
           ))}
         </View>
@@ -272,36 +303,7 @@ export default function SessionDetailScreen() {
       {timeline.length > 0 ? (
         <View style={styles.section}>
           <SectionHeader title={t.journal.stageBreakdown} />
-          <View
-            style={[
-              styles.stepsCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}>
-            {timeline.map((stage, index) => {
-              const isLast = index === timeline.length - 1;
-              return (
-                <View
-                  key={`${stage.label}-${index}`}
-                  style={[
-                    styles.stepRow,
-                    !isLast && {
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                      borderBottomColor: theme.border,
-                    },
-                  ]}>
-                  <AppText variant="mono" tone="faint" style={styles.stepTime}>
-                    {formatDuration(stage.startS)}
-                  </AppText>
-                  <AppText variant="small" style={styles.flex}>
-                    {localizeStepLabel(stage.label, stage.kind, lang)}
-                  </AppText>
-                  <AppText variant="metricSmall" tone="muted" tabular>
-                    {formatWeight(stage.targetWaterG, true)}
-                  </AppText>
-                </View>
-              );
-            })}
-          </View>
+          <StageList stages={timeline} label={label} />
         </View>
       ) : null}
 
@@ -343,6 +345,7 @@ function ReviewSheet({
 }) {
   const db = useDatabase();
   const theme = useTheme();
+  const dialog = useDialog();
   const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const ratingCategories = getRatingCategories(lang);
@@ -358,10 +361,11 @@ function ReviewSheet({
       onSaved();
     } catch (caught) {
       haptics.error();
-      Alert.alert(
-        t.journal.reviewSaveErr,
-        caught instanceof Error ? caught.message : t.timer.tryAgain
-      );
+      dialog.notify({
+        title: t.journal.reviewSaveErr,
+        message: caught instanceof Error ? caught.message : t.timer.tryAgain,
+        tone: 'error',
+      });
     } finally {
       setSaving(false);
     }
@@ -424,17 +428,11 @@ function ReviewSheet({
 
 const styles = StyleSheet.create({
   loading: { paddingTop: Spacing.xxxl },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingTop: Spacing.md,
-  },
-  titleBlock: { paddingTop: Spacing.lg, gap: Spacing.xs },
-  hero: { marginTop: Spacing.xl, gap: Spacing.xs },
-  heroScoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.xs },
-  divider: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.md },
-  section: { marginTop: Spacing.xxl },
+  titleRow: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.lg },
+  score: { alignItems: 'flex-end' },
+  profile: { marginTop: Spacing.xl },
+  facts: { marginTop: Spacing.xl },
+  section: { marginTop: Spacing.xxxl },
   card: {
     borderRadius: Radius.md,
     borderWidth: 1,
@@ -447,18 +445,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.md,
   },
-  stepsCard: {
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: Spacing.md,
-  },
-  stepRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.sm + 2,
-  },
-  stepTime: { width: 46, fontSize: 13 },
   notes: {
     borderRadius: Radius.md,
     borderWidth: 1,

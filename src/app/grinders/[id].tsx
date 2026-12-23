@@ -8,6 +8,7 @@ import { GrindSettingRow } from '@/components/grinder/grind-setting-row';
 import { GrindSettingSheet } from '@/components/grinder/grind-setting-sheet';
 import { getDisclaimers, localizeGrinderReferenceNote } from '@/constants/defaults';
 import { Radius, Spacing } from '@/constants/theme';
+import { useDialog } from '@/contexts/dialog-context';
 import { useSettings } from '@/contexts/settings-context';
 import { useDatabase, useFocusedQuery } from '@/hooks/use-database';
 import { useHaptics } from '@/hooks/use-haptics';
@@ -28,11 +29,11 @@ import { referenceRangeLabel, unitLabel } from '@/utils/grinder';
 import { validateGrinder } from '@/utils/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 export default function GrinderDetailScreen() {
   const theme = useTheme();
-  const haptics = useHaptics();
+  const dialog = useDialog();
   const db = useDatabase();
   const { lang, t } = useTranslation();
   const { preferences, setLastGrinderId } = useSettings();
@@ -55,45 +56,33 @@ export default function GrinderDetailScreen() {
     grinderId
   );
 
-  const confirmDeleteGrinder = useCallback(() => {
+  const confirmDeleteGrinder = useCallback(async () => {
     if (!data) return;
-    Alert.alert(
-      t.grinder.deleteGrinderTitle,
-      t.grinder.deleteGrinderMsg,
-      [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: t.common.delete,
-          style: 'destructive',
-          onPress: async () => {
-            haptics.fire('heavy');
-            await deleteGrinder(db, data.grinder.id);
-            if (preferences.lastGrinderId === data.grinder.id) {
-              await setLastGrinderId(null);
-            }
-            router.back();
-          },
-        },
-      ]
-    );
-  }, [data, db, haptics, preferences.lastGrinderId, setLastGrinderId, t]);
+    const confirmed = await dialog.confirm({
+      title: t.grinder.deleteGrinderTitle,
+      message: t.grinder.deleteGrinderMsg,
+      confirmLabel: t.common.delete,
+    });
+    if (!confirmed) return;
+    await deleteGrinder(db, data.grinder.id);
+    if (preferences.lastGrinderId === data.grinder.id) {
+      await setLastGrinderId(null);
+    }
+    router.back();
+  }, [data, db, dialog, preferences.lastGrinderId, setLastGrinderId, t]);
 
   const confirmDeleteSetting = useCallback(
-    (settingId: string) => {
-      Alert.alert(t.grinder.deleteSettingTitle, t.grinder.deleteSettingMsg, [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: t.common.delete,
-          style: 'destructive',
-          onPress: async () => {
-            haptics.fire('heavy');
-            await deleteGrindSetting(db, settingId);
-            reload();
-          },
-        },
-      ]);
+    async (settingId: string) => {
+      const confirmed = await dialog.confirm({
+        title: t.grinder.deleteSettingTitle,
+        message: t.grinder.deleteSettingMsg,
+        confirmLabel: t.common.delete,
+      });
+      if (!confirmed) return;
+      await deleteGrindSetting(db, settingId);
+      reload();
     },
-    [db, haptics, reload, t]
+    [db, dialog, reload, t]
   );
 
   if (loading && !data) {
@@ -142,7 +131,7 @@ export default function GrinderDetailScreen() {
             icon="trash"
             label={t.grinder.deleteGrinderA11y}
             onPress={confirmDeleteGrinder}
-            // Heavy thud lands on the confirmed delete inside the alert.
+            // Heavy thud lands on the confirmed delete inside the dialog.
           />
         )
       }>
@@ -236,6 +225,7 @@ function CalibrationForm({
   onSaved: () => void;
 }) {
   const db = useDatabase();
+  const dialog = useDialog();
   const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const disclaimers = getDisclaimers(lang);
@@ -286,10 +276,11 @@ function CalibrationForm({
       onSaved();
     } catch (caught) {
       haptics.error();
-      Alert.alert(
-        t.grinder.saveError,
-        caught instanceof Error ? caught.message : t.timer.tryAgain
-      );
+      dialog.notify({
+        title: t.grinder.saveError,
+        message: caught instanceof Error ? caught.message : t.timer.tryAgain,
+        tone: 'error',
+      });
     } finally {
       setSaving(false);
     }
@@ -363,7 +354,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.md,
   },
-  section: { marginTop: Spacing.xxl },
+  section: { marginTop: Spacing.xxxl },
   note: {
     borderRadius: Radius.md,
     borderWidth: 1,

@@ -10,8 +10,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Radius, Spacing } from '@/constants/theme';
+import { Motion, Radius, Spacing } from '@/constants/theme';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
@@ -63,12 +64,12 @@ export function BottomSheet({
           onPress={onClose}
           onPressIn={() => haptics.fire('light')}
         />
-        <View
+        <Animated.View
+          entering={SlideInDown.duration(Motion.change).easing(Easing.out(Easing.cubic))}
           style={[
             styles.sheet,
             {
               backgroundColor: theme.surface,
-              borderColor: theme.border,
               paddingBottom: Math.max(insets.bottom, Spacing.lg),
             },
             style,
@@ -93,7 +94,6 @@ export function BottomSheet({
                 styles.close,
                 {
                   backgroundColor: theme.surfaceSunken,
-                  borderColor: theme.border,
                   opacity: pressed ? 0.65 : 1,
                 },
               ]}>
@@ -108,7 +108,7 @@ export function BottomSheet({
             {children}
           </ScrollView>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -183,9 +183,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   sheet: {
-    borderTopLeftRadius: Radius.lg,
-    borderTopRightRadius: Radius.lg,
-    borderWidth: 1,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
     maxHeight: '86%',
     paddingTop: Spacing.sm,
   },
@@ -210,8 +209,7 @@ const styles = StyleSheet.create({
   close: {
     width: 44,
     height: 44,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

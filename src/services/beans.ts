@@ -1,6 +1,7 @@
 /** Coffee bean records and their brewing statistics. */
 
 import type { CoffeeBean, CoffeeBeanDraft, CoffeeBeanWithStats, ProcessMethod, RoastLevel } from '@/types';
+import { resolveLabelColor } from '@/database/label-colors';
 import { createBeanId } from '@/utils/id';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
@@ -18,6 +19,7 @@ interface BeanRow {
   tasting_notes: string | null;
   notes: string | null;
   is_archived: number;
+  label_color: number | null;
   created_at: string;
   updated_at: string;
   session_count: number;
@@ -39,6 +41,7 @@ function mapBean(row: BeanRow): CoffeeBeanWithStats {
     tastingNotes: row.tasting_notes,
     notes: row.notes,
     isArchived: row.is_archived === 1,
+    labelColor: row.label_color,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     sessionCount: row.session_count ?? 0,
@@ -50,7 +53,7 @@ function mapBean(row: BeanRow): CoffeeBeanWithStats {
 const BEAN_SELECT = `
   SELECT b.id, b.name, b.origin, b.country, b.region, b.farm, b.variety, b.process,
          b.roast_level, b.roast_date, b.tasting_notes, b.notes, b.is_archived,
-         b.created_at, b.updated_at,
+         b.label_color, b.created_at, b.updated_at,
          (SELECT COUNT(*) FROM brew_sessions s WHERE s.coffee_bean_id = b.id) AS session_count,
          (SELECT MAX(s.brewed_at) FROM brew_sessions s WHERE s.coffee_bean_id = b.id) AS last_brewed_at
     FROM coffee_beans b
@@ -123,12 +126,13 @@ function draftColumns(draft: CoffeeBeanDraft) {
 export async function createBean(db: SQLiteDatabase, draft: CoffeeBeanDraft): Promise<string> {
   const id = createBeanId();
   const now = new Date().toISOString();
+  const labelColor = await resolveLabelColor(db, 'coffee_beans', draft.labelColor);
   await db.runAsync(
     `INSERT INTO coffee_beans (
        id, name, origin, country, region, farm, variety, process, roast_level, roast_date,
-       tasting_notes, notes, is_archived, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-    [id, ...draftColumns(draft), now, now]
+       tasting_notes, notes, is_archived, label_color, created_at, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+    [id, ...draftColumns(draft), labelColor, now, now]
   );
   return id;
 }
@@ -141,9 +145,10 @@ export async function updateBean(
   await db.runAsync(
     `UPDATE coffee_beans
         SET name = ?, origin = ?, country = ?, region = ?, farm = ?, variety = ?, process = ?,
-            roast_level = ?, roast_date = ?, tasting_notes = ?, notes = ?, updated_at = ?
+            roast_level = ?, roast_date = ?, tasting_notes = ?, notes = ?,
+            label_color = COALESCE(?, label_color), updated_at = ?
       WHERE id = ?`,
-    [...draftColumns(draft), new Date().toISOString(), id]
+    [...draftColumns(draft), draft.labelColor, new Date().toISOString(), id]
   );
 }
 
@@ -177,5 +182,6 @@ export function beanToDraft(bean: CoffeeBean): CoffeeBeanDraft {
     roastDate: bean.roastDate,
     tastingNotes: bean.tastingNotes ?? '',
     notes: bean.notes ?? '',
+    labelColor: bean.labelColor,
   };
 }

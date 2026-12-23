@@ -1,5 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { BrandSurface, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import type { LabelTone } from '@/hooks/use-label';
 import { useTheme } from '@/hooks/use-theme';
 import { AppText } from '../common/text';
 
@@ -11,16 +12,16 @@ export interface Fact {
 
 interface FactsProps {
   items: Fact[];
-  /** `brand` is for facts placed on the dark instrument surface. */
-  tone?: 'default' | 'brand';
+  /** Set when the facts sit on a label-coloured surface. */
+  label?: LabelTone;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Facts({ items, tone = 'default', style }: FactsProps) {
+export function Facts({ items, label, style }: FactsProps) {
   const theme = useTheme();
-  const valueColor = tone === 'brand' ? BrandSurface.text : theme.text;
-  const labelColor = tone === 'brand' ? BrandSurface.muted : theme.textFaint;
-  const ruleColor = tone === 'brand' ? BrandSurface.line : theme.border;
+  const valueColor = label?.text ?? theme.text;
+  const labelColor = label?.muted ?? theme.textMuted;
+  const ruleColor = label?.line ?? theme.border;
 
   return (
     <View style={[styles.row, style]}>

@@ -71,9 +71,11 @@ interface RatingBarProps {
   value: number | null;
   max?: number;
   hint?: string;
+  /** Bar colour; defaults to ink. */
+  color?: string;
 }
 
-export function RatingBar({ label, value, max = 5, hint }: RatingBarProps) {
+export function RatingBar({ label, value, max = 5, hint, color }: RatingBarProps) {
   const theme = useTheme();
   const ratio = value == null ? 0 : Math.min(1, Math.max(0, value / max));
 
@@ -92,7 +94,7 @@ export function RatingBar({ label, value, max = 5, hint }: RatingBarProps) {
           <View
             style={[
               styles.barFill,
-              { width: `${ratio * 100}%`, backgroundColor: theme.accent },
+              { width: `${ratio * 100}%`, backgroundColor: color ?? theme.accent },
             ]}
           />
         </View>
@@ -118,7 +120,7 @@ const styles = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   barLabel: { width: 96 },
   barRight: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  barTrack: { flex: 1, height: 6, borderRadius: Radius.xs, overflow: 'hidden' },
+  barTrack: { flex: 1, height: 10, borderRadius: Radius.xs, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: Radius.xs },
   barValue: { width: 20, textAlign: 'right' },
 });

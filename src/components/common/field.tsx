@@ -99,8 +99,8 @@ export function TextField({
           multiline && styles.multilineShell,
           {
             backgroundColor: theme.surface,
-            borderColor: error ? theme.danger : focused ? theme.accent : theme.border,
-            borderWidth: focused ? 1.5 : 1,
+            borderColor: error ? theme.danger : focused ? theme.accent : theme.borderStrong,
+            borderWidth: focused ? 2 : 1,
           },
         ]}>
         {prefixIcon ? <AppIcon name={prefixIcon} size={17} color={theme.textFaint} /> : null}
@@ -245,8 +245,8 @@ export function NumberField({
           styles.dockedShell,
           {
             backgroundColor: theme.surface,
-            borderColor: error ? theme.danger : focused ? theme.accent : theme.border,
-            borderWidth: focused ? 1.5 : 1,
+            borderColor: error ? theme.danger : focused ? theme.accent : theme.borderStrong,
+            borderWidth: focused ? 2 : 1,
           },
         ]}>
         {stepper ? (
@@ -364,7 +364,7 @@ export function SelectField({
           styles.inputShell,
           {
             backgroundColor: disabled ? theme.surfaceSunken : theme.surface,
-            borderColor: error ? theme.danger : theme.border,
+            borderColor: error ? theme.danger : theme.borderStrong,
             opacity: disabled ? 0.65 : pressed ? 0.78 : 1,
           },
         ]}>
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     minHeight: TouchTarget,
     paddingHorizontal: Spacing.md,
-    borderRadius: Radius.md,
+    borderRadius: Radius.sm + 2,
     borderWidth: 1,
   },
   multilineShell: {
@@ -467,11 +467,11 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontFamily: FontFamily.sans,
-    fontSize: 15,
+    fontSize: 16,
     paddingVertical: 0,
   },
   numberInput: {
-    fontFamily: FontFamily.sansMedium,
+    fontFamily: FontFamily.sansStrong,
     fontVariant: ['tabular-nums'],
     minWidth: 28,
   },
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch',
     minHeight: TouchTarget,
-    borderRadius: Radius.md,
+    borderRadius: Radius.sm + 2,
     overflow: 'hidden',
   },
   dockedBtn: {

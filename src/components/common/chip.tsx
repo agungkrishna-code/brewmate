@@ -10,25 +10,21 @@ interface ChipProps {
   selected?: boolean;
   onPress?: () => void;
   icon?: IconName;
-  tone?: 'default' | 'accent' | 'gold';
   /** Haptic weight; chips are pickers, so the default is the crisp selection tick. */
   haptic?: 'selection' | 'light' | 'medium' | 'none';
   style?: StyleProp<ViewStyle>;
 }
 
-export function Chip({ label, selected, onPress, icon, tone = 'default', haptic = 'selection', style }: ChipProps) {
+export function Chip({ label, selected, onPress, icon, haptic = 'selection', style }: ChipProps) {
   const theme = useTheme();
   const haptics = useHaptics();
-  const solid = tone === 'accent' || tone === 'gold';
-  const activeBg = solid ? theme.accent : theme.accentSoft;
-  const activeFg = solid ? theme.onAccent : theme.accent;
 
   const content = (
     <View
       style={[
         styles.chip,
         {
-          backgroundColor: selected ? activeBg : theme.surface,
+          backgroundColor: selected ? theme.accent : theme.surface,
           borderColor: selected ? theme.accent : theme.border,
         },
         style,
@@ -36,14 +32,14 @@ export function Chip({ label, selected, onPress, icon, tone = 'default', haptic 
       {icon ? (
         <AppIcon
           name={icon}
-          size={13}
-          color={selected ? activeFg : theme.textMuted}
+          size={15}
+          color={selected ? theme.onAccent : theme.textMuted}
         />
       ) : null}
       <AppText
         variant="small"
         tabular
-        color={selected ? activeFg : theme.text}
+        color={selected ? theme.onAccent : theme.text}
         style={[styles.label, selected && styles.labelSelected]}>
         {label}
       </AppText>
@@ -93,13 +89,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 38,
-    paddingHorizontal: Spacing.md,
+    minHeight: 40,
+    paddingHorizontal: Spacing.lg - 2,
     paddingVertical: 7,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.pill,
     borderWidth: 1,
   },
-  label: { fontSize: 13, lineHeight: 18 },
+  label: { fontSize: 14, lineHeight: 18 },
   labelSelected: { fontFamily: FontFamily.sansMedium },
   scrollRow: { flexDirection: 'row', gap: Spacing.sm, paddingRight: Spacing.md },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },

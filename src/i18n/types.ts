@@ -1,3 +1,5 @@
+import type { LabelColorKey } from '@/constants/label-colors';
+
 export type Language = 'en' | 'id';
 
 /** What the user picked in Settings; `system` follows the device locale. */
@@ -43,14 +45,11 @@ export interface TranslationDict {
     journal: string;
   };
   home: {
-    brandHeader: string;
     settingsLabel: string;
-    tagline: string;
     lastUsedRecipe: string;
     readyToBrew: string;
     defaultHeroTitle: string;
-    defaultHeroSubtitle: string;
-    heroSubtitle: (coffee: string, ratio: string, water: string) => string;
+    heroFacts: (coffee: string) => string;
     startBrewing: string;
     adjustPlan: string;
     adjustPlanA11y: string;
@@ -80,7 +79,6 @@ export interface TranslationDict {
     subtitle: string;
     resetA11y: string;
     saveRecipeA11y: string;
-    livePlan: string;
     summaryLine: (coffee: string, ratio: string, bloom: string, pourCount: number) => string;
     totalTime: string;
     startBrewing: string;
@@ -110,6 +108,11 @@ export interface TranslationDict {
     checkPlanTitle: string;
     calculatorBrewName: string;
   };
+  labelColor: {
+    label: string;
+    automatic: string;
+    names: Record<LabelColorKey, string>;
+  };
   planInputs: {
     coffeeDose: string;
     ratio: string;
@@ -132,7 +135,7 @@ export interface TranslationDict {
     drawdownSwitchA11y: string;
   };
   stageList: {
-    toTarget: (water: string, duration: string) => string;
+    added: (water: string | null, duration: string) => string;
   };
   timer: {
     emptyTitle: string;
@@ -150,9 +153,7 @@ export interface TranslationDict {
     paused: string;
     brewComplete: string;
     stageOf: (current: number, total: number) => string;
-    activeBrew: string;
     leaveA11y: string;
-    resetA11y: string;
     readyLabel: string;
     finalWeight: string;
     pourTo: string;
@@ -161,7 +162,6 @@ export interface TranslationDict {
     finishedInstruction: string;
     defaultInstruction: string;
     nextStage: string;
-    nextStageDetail: (label: string, water: string) => string;
     completeMeta: (duration: string, water: string, coffee: string) => string;
     saveToJournal: string;
     discardBrew: string;
@@ -187,6 +187,10 @@ export interface TranslationDict {
     noCoffeeDetail: string;
     noGrinderOption: string;
     noGrinderDetail: string;
+    addInStage: (water: string) => string;
+    noWaterInStage: string;
+    elapsed: string;
+    nextStageDetail: (label: string, water: string | null) => string;
   };
   recipes: {
     title: string;
@@ -216,8 +220,6 @@ export interface TranslationDict {
     removeFavA11y: string;
     addFavA11y: string;
     editA11y: string;
-    brewPlan: string;
-    planSummary: (coffee: string, ratio: string, duration: string) => string;
     schedule: string;
     scheduleSub: (stages: number, bloomWater: string, multiplier: number) => string;
     equipment: string;
@@ -536,6 +538,8 @@ export interface TranslationDict {
     restoreSuccessMsg: (total: number) => string;
     importFailedTitle: string;
     importFailedMsg: string;
+    importNotJson: string;
+    importNotBackup: string;
     about: string;
     aboutText: string;
   };
