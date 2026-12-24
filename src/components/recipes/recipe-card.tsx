@@ -26,6 +26,7 @@ export function RecipeCard({ recipe: rawRecipe, onPress, compact }: RecipeCardPr
   const timeline = useMemo(() => buildTimeline(recipe.steps), [recipe.steps]);
   const amounts = `${formatWeight(recipe.coffeeDoseG, true)} · ${formatRatio(recipe.ratio)}`;
   const outcome = `${formatWeight(recipe.totalWaterG, true)} · ${formatDuration(recipe.targetTimeS)}`;
+  const credit = recipe.author ?? (recipe.isStarter ? t.recipes.starterBadge : null);
   const star = recipe.isFavorite ? (
     <AppIcon name="star" size={16} color={label.text} filled />
   ) : null;
@@ -74,9 +75,9 @@ export function RecipeCard({ recipe: rawRecipe, onPress, compact }: RecipeCardPr
           <AppText variant="metricSmall" color={label.text}>
             {outcome}
           </AppText>
-          {recipe.isStarter ? (
-            <AppText variant="caption" color={label.muted}>
-              {t.recipes.starterBadge}
+          {credit ? (
+            <AppText variant="caption" color={label.muted} numberOfLines={1}>
+              {credit}
             </AppText>
           ) : null}
         </View>

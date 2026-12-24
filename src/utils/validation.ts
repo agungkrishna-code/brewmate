@@ -43,7 +43,7 @@ export function validateRecipe(
   if (input.coffeeDoseG == null || input.coffeeDoseG <= 0) {
     errors.coffeeDoseG = isId ? 'Dosis harus lebih dari 0 g.' : 'Dose must be greater than 0 g.';
   } else if (input.coffeeDoseG > 100) {
-    errors.coffeeDoseG = isId ? 'Dosis terlalu besar untuk V60.' : 'That dose is too large for a V60.';
+    errors.coffeeDoseG = isId ? 'Dosis maksimal 100 g.' : 'Dose can be at most 100 g.';
   }
   if (input.ratio == null || input.ratio < 5 || input.ratio > 30) {
     errors.ratio = isId ? 'Gunakan rasio antara 1:5 hingga 1:30.' : 'Use a ratio between 1:5 and 1:30.';
@@ -107,6 +107,7 @@ export function validateBean(
 export type GrinderErrorKey =
   | 'name'
   | 'clicksPerRotation'
+  | 'clicksPerNumber'
   | 'micronsPerClick'
   | 'referenceRange'
   | 'preferredRange';
@@ -120,12 +121,11 @@ export function validateGrinder(
   if (input.name.trim().length === 0) {
     errors.name = isId ? 'Nama grinder wajib diisi.' : 'Grinder name is required.';
   }
-  if (input.clicksPerRotation <= 0) {
-    errors.clicksPerRotation = isId ? 'Harus lebih dari 0.' : 'Must be greater than 0.';
-  }
-  if (input.micronsPerClick <= 0) {
-    errors.micronsPerClick = isId ? 'Harus lebih dari 0 µm.' : 'Must be greater than 0 µm.';
-  }
+  // 0 means unknown: many grinders have no published click count.
+  const negative = isId ? 'Tidak boleh negatif.' : 'Cannot be negative.';
+  if (input.clicksPerRotation < 0) errors.clicksPerRotation = negative;
+  if (input.clicksPerNumber != null && input.clicksPerNumber < 0) errors.clicksPerNumber = negative;
+  if (input.micronsPerClick < 0) errors.micronsPerClick = negative;
   if (
     (input.referenceMin != null && input.referenceMin < 0) ||
     (input.referenceMax != null && input.referenceMax < 0)

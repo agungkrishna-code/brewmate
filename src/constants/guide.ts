@@ -4,8 +4,8 @@ import { GUIDE_ARTICLES_ID } from './guide-id';
 /**
  * Offline brew guide.
  *
- * The content is written for the two grinders and the one-cup V60 workflow the
- * app supports. Numbers are starting references taken from the sources listed
+ * The content works for any dripper and any grinder unless an article names one.
+ * Numbers are starting references taken from the sources listed
  * on each article, not universal rules. Keep the wording plain and specific.
  */
 
@@ -37,19 +37,23 @@ export interface GuideArticle {
 export const GUIDE_ARTICLES: GuideArticle[] = [
   {
     slug: 'v60-basics',
-    title: 'V60, step by step',
+    title: 'Pour-over, step by step',
     summary: 'A repeatable one-cup recipe and the reason behind each stage.',
     sections: [
       {
-        heading: 'What the V60 does',
+        heading: 'What a pour-over does',
         blocks: [
           {
             type: 'paragraph',
-            text: 'The V60 is a cone, a paper filter and gravity. Water passes through the coffee bed once, so grind, pour and filter all shape the cup. It is less forgiving than a French press, but it is easier to repeat once you keep the variables still.',
+            text: 'A dripper, a paper filter and gravity. Water passes through the coffee bed once, so grind, pour and filter all shape the cup. It is less forgiving than a French press, but it is easier to repeat once you keep the variables still.',
           },
           {
             type: 'paragraph',
             text: 'Paper catches most oils and fine particles. That is where the clean, defined cup comes from, and why a small change in grind shows up quickly in taste.',
+          },
+          {
+            type: 'paragraph',
+            text: 'The recipe below was written for a V60. It is a fair first brew on other cone and flat-bottom drippers too; the library has recipes made for each of them.',
           },
         ],
       },
@@ -65,7 +69,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
               {
                 label: 'Grind',
                 value: 'Medium-fine',
-                hint: 'A little finer than table salt. Start there and let taste decide.',
+                hint: 'Close to table salt. Start there and let taste decide.',
               },
               {
                 label: 'Water temperature',
@@ -184,7 +188,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
             type: 'bullets',
             items: [
               'Write down the setting, the drawdown time and one word about the taste.',
-              'Move one click, not one full rotation.',
+              'Move one small step: a click or two, or half a number on a numbered dial.',
               'Taste the cup after it has cooled a little. Very hot coffee hides sweetness and finish.',
             ],
           },
@@ -234,27 +238,41 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         heading: 'On your grinder',
         blocks: [
           {
+            type: 'paragraph',
+            text: 'Every recipe names a grind size instead of a number, because no two grinder models share a scale. Brewmate looks up that size inside the range of the grinder you use and shows where to start.',
+          },
+          {
             type: 'table',
             rows: [
               {
-                label: 'Chestnut S5 Pro',
-                value: '90 clicks per rotation',
-                hint: '15 microns per click. TIMEMORE lists pour-over at 5.0 to 8.0 on the dial.',
+                label: 'Medium-fine',
+                value: 'The finest part of the range',
+                hint: 'Like table salt. Most one-cup recipes start here.',
               },
               {
-                label: 'Chestnut C5 Pro',
-                value: '48 clicks per rotation',
-                hint: '31 microns per click, 16 macro steps. TIMEMORE does not publish a pour-over range for this model.',
+                label: 'Medium',
+                value: 'The middle of the range',
+                hint: 'Like beach sand. Common for flat-bottom drippers and the Switch.',
+              },
+              {
+                label: 'Medium-coarse',
+                value: 'The coarsest part of the range',
+                hint: 'Like coarse sand. For bigger doses and many small pours.',
+              },
+              {
+                label: 'Coarse',
+                value: 'The end of the range and beyond',
+                hint: 'Like coarse sea salt. The 4:6 method uses it.',
               },
             ],
           },
           {
             type: 'paragraph',
-            text: 'A single click on the C5 Pro is roughly twice the burr movement of a click on the S5 Pro. Move one click at a time on either grinder, then taste before moving again.',
+            text: 'Once you save your own working range, Brewmate uses that instead. Your notes know your burrs better than any published number.',
           },
           {
             type: 'note',
-            text: 'Never copy a click number from one grinder model to another. The two TIMEMORE models do not share a scale.',
+            text: 'Never copy a click number from one grinder model to another. The same number means a different grind.',
           },
         ],
       },
@@ -282,8 +300,8 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         detail: 'The one-change-at-a-time loop.',
       },
       {
-        label: 'TIMEMORE, Chestnut S5 Pro product page',
-        detail: '90 clicks, 15 microns per click, pour-over reference 5.0 to 8.0.',
+        label: 'Brewmate',
+        detail: 'How a grind size is placed inside a grinder’s range.',
       },
     ],
   },
@@ -302,7 +320,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
           {
             type: 'table',
             rows: [
-              { label: 'Typical V60 range', value: '1:15 to 1:17' },
+              { label: 'Typical pour-over range', value: '1:15 to 1:17' },
               { label: '15 g coffee at 1:16', value: '240 g water' },
               { label: '15 g coffee at 1:16.7', value: '250 g water' },
               {
@@ -323,7 +341,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'The SCA reference is 92 to 96°C at the point where water meets coffee. A kettle loses a few degrees in the air and in a cold brewer, so preheat the cone and filter.',
+            text: 'The SCA reference is 92 to 96°C at the point where water meets coffee. A kettle loses a few degrees in the air and in a cold brewer, so preheat the dripper and filter.',
           },
           {
             type: 'table',
@@ -483,7 +501,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
               {
                 label: '2',
                 title: 'Change the grind',
-                text: 'Move one click in the direction the taste points. Brew again with everything else fixed.',
+                text: 'Move one small step in the direction the taste points. Brew again with everything else fixed.',
               },
               {
                 label: '3',
@@ -609,7 +627,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'A setting that was perfect in week two may taste different in week five. Re-dial rather than assuming the old number still applies. Change one click and taste before changing anything else.',
+            text: 'A setting that was perfect in week two may taste different in week five. Re-dial rather than assuming the old number still applies. Change the grind by one small step and taste before changing anything else.',
           },
         ],
       },
@@ -706,31 +724,39 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   },
   {
     slug: 'grinder-calibration',
-    title: 'Calibrate your TIMEMORE',
+    title: 'Calibrate your grinder',
     summary: 'Find zero, set a working range, and keep notes in the grinder’s own units.',
     sections: [
       {
         heading: 'Find zero',
         blocks: [
           {
+            type: 'paragraph',
+            text: 'Hand grinder settings count up from the point where the burrs close. If that point is off, every number you copy from a recipe or a chart is off by the same amount.',
+          },
+          {
             type: 'steps',
             items: [
               {
                 label: '1',
-                title: 'Start open',
-                text: 'Set the dial well coarser than you need. Brush out any old grounds.',
+                title: 'Start open and empty',
+                text: 'Set the grinder well coarser than you need. Brush out old grounds and leave no beans inside.',
               },
               {
                 label: '2',
                 title: 'Close slowly',
-                text: 'Turn finer until the burrs just touch. On the S5 Pro, a slight chirp under sideways pressure is normal because the zero gap is about 0.075 mm.',
+                text: 'Turn finer without force until the burrs stop turning freely. That is zero.',
               },
               {
                 label: '3',
-                title: 'Back off',
-                text: 'Turn one or two clicks coarser from the touch point. That is your practical zero for recording settings.',
+                title: 'Count up from there',
+                text: 'Open the grinder to your setting, counting clicks or turns. On a numbered dial, check that it reads 0 at this point.',
               },
             ],
+          },
+          {
+            type: 'note',
+            text: 'On an electric grinder, follow the maker’s instructions. Do not run the motor with the burrs touching.',
           },
         ],
       },
@@ -739,7 +765,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'A working range is the window that tastes good for the coffee you brew most. It is not a universal setting. Start inside the published range if there is one, brew, then move one click at a time.',
+            text: 'A working range is the window that tastes good for the coffee you brew most. It is not a universal setting. Start inside the pour-over range if Brewmate shows one, brew, then move one small step at a time.',
           },
           {
             type: 'steps',
@@ -764,22 +790,31 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         ],
       },
       {
-        heading: 'The two Brewmate grinders',
+        heading: 'Three ways to read a setting',
         blocks: [
           {
             type: 'table',
             rows: [
               {
-                label: 'Chestnut S5 Pro',
-                value: '90 clicks, 15 µm per click',
-                hint: 'Pour-over reference: 5.0 to 8.0 on the dial, or 50 to 80 clicks.',
+                label: 'Clicks from zero',
+                value: 'Comandante C40: 18 to 35 clicks',
+                hint: 'You count every click from the closed position.',
               },
               {
-                label: 'Chestnut C5 Pro',
-                value: '48 clicks, 31 µm per click',
-                hint: '16 macro steps per rotation. No published pour-over range, so your own notes matter more.',
+                label: 'Number on the dial',
+                value: 'TIMEMORE S5 Pro: 5 to 8 on the dial',
+                hint: 'You read the number that is printed on the grinder.',
+              },
+              {
+                label: 'Full rotations',
+                value: 'TIMEMORE C3 ESP Pro: 1.4 to 2.0 turns',
+                hint: 'You count whole turns from the closed position.',
               },
             ],
+          },
+          {
+            type: 'paragraph',
+            text: 'Ranges marked as the maker’s come from the company that builds the grinder. Ranges marked as tested come from published reviews and charts. When we found neither, Brewmate says so instead of guessing.',
           },
           {
             type: 'note',
@@ -804,12 +839,16 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     ],
     sources: [
       {
-        label: 'TIMEMORE, Chestnut S5 Pro product page',
-        detail: '90 clicks per rotation, 15 microns per click, pour-over reference.',
+        label: 'Comandante, frequently asked questions',
+        detail: 'C40 click range for pour-over.',
       },
       {
-        label: 'TIMEMORE, Chestnut C5 Pro specifications',
-        detail: '48 clicks per rotation, 31 microns per click, 16 macro steps.',
+        label: 'TIMEMORE, Chestnut S5 Pro product page',
+        detail: 'Pour-over reference on the dial.',
+      },
+      {
+        label: 'The Coffee Chronicler, grind size chart',
+        detail: 'Tested ranges, including the C3 ESP Pro.',
       },
       {
         label: 'BaristaPath, How to dial in grind size',
@@ -844,7 +883,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
               { label: 'Coffee', value: '20 g' },
               { label: 'Water', value: '300 g' },
               { label: 'Ratio', value: '1:15' },
-              { label: 'Grind', value: 'Medium-coarse', hint: 'Coarser than a typical V60 starting point.' },
+              { label: 'Grind', value: 'Coarse', hint: 'Coarser than a typical V60 starting point.' },
               { label: 'Water temperature', value: '92°C' },
               { label: 'Total time', value: 'About 3:30' },
             ],
@@ -857,11 +896,11 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
           {
             type: 'steps',
             items: [
-              { label: '0:00', title: 'First pour', text: 'Pour to 60 g.' },
+              { label: '0:00', title: 'First pour', text: 'Pour to 50 g.' },
               { label: '0:45', title: 'Second pour', text: 'Pour to 120 g. This completes the first 40 percent.' },
               { label: '1:30', title: 'Third pour', text: 'Pour to 180 g.' },
-              { label: '2:15', title: 'Fourth pour', text: 'Pour to 240 g.' },
-              { label: '3:00', title: 'Final pour', text: 'Pour to 300 g. Let it drain by about 3:30.' },
+              { label: '2:10', title: 'Fourth pour', text: 'Pour to 240 g.' },
+              { label: '2:40', title: 'Final pour', text: 'Pour to 300 g. Let it drain, then lift the dripper off at 3:30.' },
             ],
           },
         ],
@@ -873,7 +912,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
             type: 'bullets',
             items: [
               'First pour 40 g, second 80 g: sweeter and less acidic.',
-              'First pour 60 g, second 60 g: balanced.',
+              'First pour 60 g, second 60 g: balanced. The recipe above, 50 g then 70 g, leans slightly sweet.',
               'First pour 80 g, second 40 g: brighter and more acidic.',
             ],
           },
@@ -914,6 +953,297 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       {
         label: 'Honest Coffee Guide, 4:6 method',
         detail: 'How the 40 percent and 60 percent splits change the cup.',
+      },
+    ],
+  },
+  {
+    slug: 'choose-a-dripper',
+    title: 'Which dripper does what',
+    summary: 'Cone, flat bottom, valve or thick paper, and what each asks of you.',
+    sections: [
+      {
+        heading: 'Cone or flat bottom',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'A cone gathers the coffee into a deep bed that drains through one opening. A flat bottom spreads it into a shallow, even layer. Roasters often describe the flat bottom as more forgiving and the cone as more sensitive to how you pour.',
+          },
+          {
+            type: 'table',
+            rows: [
+              {
+                label: 'V60',
+                value: 'Cone, one large hole',
+                hint: 'The grind and your pour control the flow. Most recipes are written for it.',
+              },
+              {
+                label: 'Origami',
+                value: 'Ribbed cone',
+                hint: 'Takes cone or wave papers, so it can brew either way.',
+              },
+              {
+                label: 'Kalita Wave',
+                value: 'Flat bottom, three small holes',
+                hint: 'The small holes slow the flow and even it out.',
+              },
+              {
+                label: 'Orea',
+                value: 'Flat bottom, fast flow',
+                hint: 'The V4 has four swappable bottoms that change the flow.',
+              },
+              {
+                label: 'Chemex',
+                value: 'Cone with heavy paper',
+                hint: 'A very clean cup. Grind a little coarser so it does not stall.',
+              },
+              {
+                label: 'Hario Switch',
+                value: 'Cone with a valve',
+                hint: 'Closed it steeps, open it drains. See the Switch article.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Moving a recipe to another dripper',
+        blocks: [
+          {
+            type: 'bullets',
+            items: [
+              'Keep dose, water and temperature. Change the grind first.',
+              'If it drains much slower than the recipe, grind coarser. If it runs through too fast, grind finer.',
+              'Expect a different finish time. Judge the cup, not the clock.',
+              'Use the paper made for your dripper, and rinse it before you brew.',
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'If you only have one',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Any of them makes a very good cup. Filter the library by your dripper, brew one recipe three times, and learn how it behaves before you buy another.',
+          },
+          {
+            type: 'note',
+            text: 'Brewmate names drippers and makers so you know what a recipe was written for. None of them is affiliated with the app.',
+          },
+        ],
+      },
+    ],
+    sources: [
+      {
+        label: 'Ozone Coffee, Kalita Wave brew guide',
+        detail: 'Flat bottom against cone, three-hole base and wave papers.',
+      },
+      {
+        label: 'ORIGAMI, All about the Origami dripper',
+        detail: 'Ribs, and cone or wave papers.',
+      },
+      {
+        label: 'OREA, V4 guides',
+        detail: 'The four bottoms and which recipe uses which.',
+      },
+      {
+        label: 'Chemex, Materials and process',
+        detail: 'Heavy filter paper.',
+      },
+    ],
+  },
+  {
+    slug: 'switch-technique',
+    title: 'Using the Switch valve',
+    summary: 'When to hold the water, when to let it go, and what that does to the cup.',
+    sections: [
+      {
+        heading: 'Two brewers in one',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'With the valve open, a Switch behaves like a V60: water runs through the bed and leaves. With the valve closed, the coffee steeps in all of the water, much like a French press with a paper filter.',
+          },
+          {
+            type: 'bullets',
+            items: [
+              'Percolation, valve open: clearer, and more dependent on your pour.',
+              'Immersion, valve closed: rounder and easier to repeat, because the time does the work.',
+              'Most Switch recipes use both.',
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Three patterns to try',
+        blocks: [
+          {
+            type: 'table',
+            rows: [
+              {
+                label: 'Open, then closed',
+                value: 'Weihong Zhang, everyday',
+                hint: 'Bloom with the valve open, close it at 0:40, pour the rest and open at 2:00.',
+              },
+              {
+                label: 'Closed, open, closed',
+                value: 'Ole Kristian Bøen',
+                hint: 'Steep the bloom, let one pour run through, then steep again.',
+              },
+              {
+                label: 'Open, open, closed and cooler',
+                value: 'Tetsu Kasuya, hybrid',
+                hint: 'Two pours run through hot. The last one steeps in much cooler water.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Good habits',
+        blocks: [
+          {
+            type: 'bullets',
+            items: [
+              'Check the valve before you pour. A closed valve you forgot is the most common mistake.',
+              'Do not fill past the rim while the valve is closed. The water has nowhere to go.',
+              'Open the valve gently and let it drain without stirring.',
+              'If the drain after steeping is slow, grind coarser.',
+            ],
+          },
+          {
+            type: 'note',
+            text: 'During a brew, Brewmate tells you when to open and close the valve, and names the change one stage ahead.',
+          },
+        ],
+      },
+    ],
+    sources: [
+      {
+        label: 'Homegrounds, Coffee brew timer',
+        detail: 'Zhang and Bøen Switch recipes.',
+      },
+      {
+        label: 'Honest Coffee Guide, Tetsu Kasuya hybrid method',
+        detail: 'Valve order and cooler last pour.',
+      },
+    ],
+  },
+  {
+    slug: 'iced-pour-over',
+    title: 'Iced pour-over',
+    summary: 'Brew strong and hot onto ice, and count the ice as water.',
+    sections: [
+      {
+        heading: 'The idea',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Hot water pulls out aroma and acidity that cold water leaves behind. Brewing straight onto ice keeps them and cools the coffee at once. The ice melts into the cup, so part of your water has to be ice from the start.',
+          },
+        ],
+      },
+      {
+        heading: 'Split the water',
+        blocks: [
+          {
+            type: 'table',
+            rows: [
+              {
+                label: 'James Hoffmann',
+                value: '300 g hot + 200 g ice',
+                hint: '32.5 g coffee. Ice is 40 percent of the water.',
+              },
+              {
+                label: 'Partners Coffee',
+                value: '200 g hot + 100 g ice',
+                hint: '20 g coffee. Ice is one third of the water.',
+              },
+              {
+                label: 'OREA',
+                value: '160 g hot + 140 g ice',
+                hint: '18 g coffee. Ice is almost half of the water.',
+              },
+            ],
+          },
+          {
+            type: 'paragraph',
+            text: 'The total ratio stays close to a hot brew, between 1:15 and 1:17 with the ice counted.',
+          },
+          {
+            type: 'note',
+            text: 'In Brewmate the total water is what you pour. Ice is listed separately, and it scales when you change the dose.',
+          },
+        ],
+      },
+      {
+        heading: 'Step by step',
+        blocks: [
+          {
+            type: 'steps',
+            items: [
+              {
+                label: '1',
+                title: 'Weigh the ice',
+                text: 'Put it in the server, set the dripper on top and tare the scale.',
+              },
+              {
+                label: '2',
+                title: 'Grind a little finer',
+                text: 'Less hot water passes through the coffee, so it needs help to extract enough.',
+              },
+              {
+                label: '3',
+                title: 'Brew hot',
+                text: 'Bloom and pour as usual, straight onto the ice.',
+              },
+              {
+                label: '4',
+                title: 'Swirl and serve',
+                text: 'Swirl until most of the ice has melted, then pour over fresh ice.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'If it is not right',
+        blocks: [
+          {
+            type: 'table',
+            rows: [
+              {
+                label: 'Watery',
+                value: 'Use less ice',
+                hint: 'Or grind finer. Large, very cold cubes melt more slowly.',
+              },
+              {
+                label: 'Sour and thin',
+                value: 'Grind finer',
+                hint: 'Then try hotter water.',
+              },
+              {
+                label: 'Bitter',
+                value: 'Grind coarser',
+                hint: 'Short, strong brews turn harsh quickly when the grind is too fine.',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    sources: [
+      {
+        label: 'Homegrounds, Coffee brew timer',
+        detail: 'James Hoffmann’s iced recipe.',
+      },
+      {
+        label: 'Partners Coffee, Flash brew recipe',
+        detail: 'Japanese-style brew over ice.',
+      },
+      {
+        label: 'OREA, V4 guides',
+        detail: 'OG Iced recipe.',
       },
     ],
   },

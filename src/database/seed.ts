@@ -1,141 +1,98 @@
-/** Seed data: the two built-in grinders and the editable starter recipes. */
+/** Seed data: the editable starter recipes. */
 
-import { BUILTIN_GRINDER_IDS, STARTER_RECIPES } from '@/constants/defaults';
-import type { GrinderProfile } from '@/types';
+import { LEGACY_STARTERS, LIBRARY_RECIPES } from '@/constants/starter-recipes';
+import type { BrewRecipe } from '@/types';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const SEED_TIMESTAMP = '2026-01-01T00:00:00.000Z';
-
-export const BUILTIN_GRINDERS: GrinderProfile[] = [
-  {
-    id: BUILTIN_GRINDER_IDS.s5Pro,
-    name: 'Chestnut S5 Pro',
-    brand: 'TIMEMORE',
-    model: 'timemore-s5-pro',
-    clicksPerRotation: 90,
-    settingUnit: 'rotations',
-    micronsPerClick: 15,
-    macroStepsPerRotation: null,
-    referenceMin: 5.0,
-    referenceMax: 8.0,
-    referenceNote:
-      "Manufacturer's published pour-over starting reference: 5.0–8.0 on the dial. Treat it as a starting window, then taste and adjust.",
-    preferredMin: null,
-    preferredMax: null,
-    isBuiltin: true,
-    notes: null,
-    createdAt: SEED_TIMESTAMP,
-    updatedAt: SEED_TIMESTAMP,
-  },
-  {
-    id: BUILTIN_GRINDER_IDS.c5Pro,
-    name: 'Chestnut C5 Pro',
-    brand: 'TIMEMORE',
-    model: 'timemore-c5-pro',
-    clicksPerRotation: 48,
-    settingUnit: 'clicks',
-    micronsPerClick: 31,
-    macroStepsPerRotation: 16,
-    referenceMin: null,
-    referenceMax: null,
-    referenceNote:
-      'TIMEMORE does not publish a pour-over range for this model. It has 48 clicks per rotation across 16 macro steps, so record your own working range.',
-    preferredMin: null,
-    preferredMax: null,
-    isBuiltin: true,
-    notes: null,
-    createdAt: SEED_TIMESTAMP,
-    updatedAt: SEED_TIMESTAMP,
-  },
-];
-
-const STARTER_IDS: Record<string, string> = {
-  'Classic 4-Pour': 'recipe-starter-classic-4-pour',
-  'Bright & Sweet': 'recipe-starter-bright-and-sweet',
-  'Slow Single Pour': 'recipe-starter-slow-single-pour',
-};
-
-/** Inserts the two core grinder profiles when they are missing. Idempotent. */
-export async function ensureBuiltinGrinders(db: SQLiteDatabase): Promise<void> {
-  for (const grinder of BUILTIN_GRINDERS) {
-    await db.runAsync(
-      `INSERT OR IGNORE INTO grinder_profiles (
-        id, name, brand, model, clicks_per_rotation, setting_unit, microns_per_click,
-        macro_steps_per_rotation, reference_min, reference_max, reference_note,
-        preferred_min, preferred_max, is_builtin, notes, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        grinder.id,
-        grinder.name,
-        grinder.brand,
-        grinder.model,
-        grinder.clicksPerRotation,
-        grinder.settingUnit,
-        grinder.micronsPerClick,
-        grinder.macroStepsPerRotation,
-        grinder.referenceMin,
-        grinder.referenceMax,
-        grinder.referenceNote,
-        grinder.preferredMin,
-        grinder.preferredMax,
-        1,
-        grinder.notes,
-        grinder.createdAt,
-        grinder.updatedAt,
-      ]
-    );
-  }
+/** Columns every schema version has. Version 1 seeds run before the v3 columns exist. */
+async function insertStarter(db: SQLiteDatabase, recipe: BrewRecipe): Promise<boolean> {
+  const result = await db.runAsync(
+    `INSERT OR IGNORE INTO brew_recipes (
+      id, name, description, coffee_dose_g, ratio, total_water_g, water_temp_c, bloom_multiplier,
+      bloom_duration_s, grinder_profile_id, grind_setting, target_time_s, notes,
+      is_favorite, is_starter, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 0, 1, ?, ?)`,
+    [
+      recipe.id,
+      recipe.name,
+      recipe.description,
+      recipe.coffeeDoseG,
+      recipe.ratio,
+      recipe.totalWaterG,
+      recipe.waterTempC,
+      recipe.bloomMultiplier,
+      recipe.bloomDurationS,
+      recipe.targetTimeS,
+      recipe.notes,
+      recipe.createdAt,
+      recipe.updatedAt,
+    ]
+  );
+  return result.changes > 0;
 }
 
-/** Seeds starter recipes once, on database creation. */
-export async function seedStarterRecipes(db: SQLiteDatabase): Promise<void> {
-  for (const recipe of STARTER_RECIPES) {
-    const id = STARTER_IDS[recipe.name] ?? `recipe-starter-${recipe.name.toLowerCase().replace(/\s+/g, '-')}`;
-    await db.runAsync(
-      `INSERT OR IGNORE INTO brew_recipes (
-        id, name, description, coffee_dose_g, ratio, total_water_g, water_temp_c, bloom_multiplier,
-        bloom_duration_s, grinder_profile_id, grind_setting, target_time_s, notes,
-        is_favorite, is_starter, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        recipe.name,
-        recipe.description,
-        recipe.coffeeDoseG,
-        recipe.ratio,
-        recipe.totalWaterG,
-        recipe.waterTempC,
-        recipe.bloomMultiplier,
-        recipe.bloomDurationS,
-        recipe.grinderProfileId,
-        recipe.grindSetting,
-        recipe.targetTimeS,
-        recipe.notes,
-        0,
-        1,
-        recipe.createdAt,
-        recipe.updatedAt,
-      ]
-    );
-
-    const existing = await db.getFirstAsync<{ count: number }>(
-      'SELECT COUNT(*) AS count FROM brew_pour_steps WHERE recipe_id = ?',
-      [id]
-    );
-    if ((existing?.count ?? 0) > 0) continue;
-
+/** Seeds the three original starters once, on database creation. */
+export async function seedLegacyStarters(db: SQLiteDatabase): Promise<void> {
+  for (const recipe of LEGACY_STARTERS) {
+    if (!(await insertStarter(db, recipe))) continue;
     for (const step of recipe.steps) {
       await db.runAsync(
         `INSERT INTO brew_pour_steps (id, recipe_id, step_order, label, kind, target_water_g, duration_s)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
-          `${id}-step-${step.stepOrder}`,
-          id,
+          `${recipe.id}-step-${step.stepOrder}`,
+          recipe.id,
           step.stepOrder,
           step.label,
           step.kind,
           step.targetWaterG,
           step.durationS,
+        ]
+      );
+    }
+  }
+}
+
+/**
+ * Gives the original starters their dripper and grind size. Also runs after a
+ * restore, because older backups bring them back without either.
+ */
+export async function completeLegacyStarters(db: SQLiteDatabase): Promise<void> {
+  for (const recipe of LEGACY_STARTERS) {
+    await db.runAsync(
+      `UPDATE brew_recipes
+          SET brewer = COALESCE(brewer, ?), grind_size = COALESCE(grind_size, ?)
+        WHERE id = ?`,
+      [recipe.brewer, recipe.grindSize, recipe.id]
+    );
+  }
+}
+
+/** Seeds the credited recipe library once. A recipe that already exists is left alone. */
+export async function seedRecipeLibrary(db: SQLiteDatabase): Promise<void> {
+  for (const recipe of LIBRARY_RECIPES) {
+    if (!(await insertStarter(db, recipe))) continue;
+    await db.runAsync(
+      `UPDATE brew_recipes
+          SET brewer = ?, grind_size = ?, author = ?, source = ?, ice_g = ?
+        WHERE id = ?`,
+      [recipe.brewer, recipe.grindSize, recipe.author, recipe.source, recipe.iceG, recipe.id]
+    );
+    for (const step of recipe.steps) {
+      await db.runAsync(
+        `INSERT INTO brew_pour_steps (
+           id, recipe_id, step_order, label, kind, target_water_g, duration_s, valve, water_temp_c
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          `${recipe.id}-step-${step.stepOrder}`,
+          recipe.id,
+          step.stepOrder,
+          step.label,
+          step.kind,
+          step.targetWaterG,
+          step.durationS,
+          step.valve ?? null,
+          step.waterTempC ?? null,
         ]
       );
     }

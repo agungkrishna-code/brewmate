@@ -6,6 +6,7 @@ import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import {
   formatSetting,
+  grinderSpecs,
   preferredRangeLabel,
   referenceRangeLabel,
   settingDetail,
@@ -28,6 +29,8 @@ export function GrinderCard({ grinder, lastSetting, onPress }: GrinderCardProps)
   const { lang, t } = useTranslation();
   const reference = referenceRangeLabel(grinder, lang);
   const preferred = preferredRangeLabel(grinder, lang);
+  const specs = grinderSpecs(grinder, lang);
+  const lastDetail = lastSetting ? settingDetail(grinder, lastSetting.settingValue, lang) : '';
 
   return (
     <PressableScale
@@ -47,13 +50,11 @@ export function GrinderCard({ grinder, lastSetting, onPress }: GrinderCardProps)
         <AppIcon name="chevron-right" size={18} color={theme.textMuted} />
       </View>
 
-      <AppText variant="caption" tone="muted" tabular>
-        {t.grinder.cardSpecs(
-          grinder.clicksPerRotation,
-          (grinder.micronsPerClick / 1000).toFixed(3),
-          grinder.macroStepsPerRotation
-        )}
-      </AppText>
+      {specs ? (
+        <AppText variant="caption" tone="muted" tabular>
+          {specs}
+        </AppText>
+      ) : null}
 
       <Divider style={styles.divider} />
 
@@ -89,9 +90,11 @@ export function GrinderCard({ grinder, lastSetting, onPress }: GrinderCardProps)
             <AppText variant="bodyStrong" tabular>
               {formatSetting(grinder, lastSetting.settingValue, lang)}
             </AppText>
-            <AppText variant="caption" tone="faint" tabular>
-              {settingDetail(grinder, lastSetting.settingValue, lang)}
-            </AppText>
+            {lastDetail ? (
+              <AppText variant="caption" tone="faint" tabular>
+                {lastDetail}
+              </AppText>
+            ) : null}
           </View>
           {lastSetting.beanName ? <Badge label={lastSetting.beanName} /> : null}
         </View>

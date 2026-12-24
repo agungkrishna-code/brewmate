@@ -21,6 +21,9 @@ const ARTICLE_ICONS: Record<string, IconName> = {
   'pour-technique': 'droplets',
   'grinder-calibration': 'disc',
   'four-six-method': 'layers',
+  'choose-a-dripper': 'coffee',
+  'switch-technique': 'sliders',
+  'iced-pour-over': 'snowflake',
 };
 
 export default function GuideScreen() {

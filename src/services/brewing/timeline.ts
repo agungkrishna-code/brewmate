@@ -4,7 +4,7 @@
  * active stage from elapsed wall-clock time.
  */
 
-import type { BrewDraft, BrewRecipe, PourStep, TimelineStage } from '@/types';
+import type { BrewDraft, BrewRecipe, PourStep, TimelineStage, ValveState } from '@/types';
 import { percent, round1, sum } from '@/utils/calculations';
 import { DEFAULT_BREW } from '@/constants/defaults';
 import { calculateBrew } from '@/services/calculator/v60';
@@ -84,6 +84,31 @@ export function waterTargetAt(elapsedS: number, stages: TimelineStage[]): number
   return Math.max(stage.startWaterG, stage.targetWaterG);
 }
 
+export interface StageCue {
+  /** Valve position to set, when it changes at this stage. */
+  valve: ValveState | null;
+  /** Water temperature to use, when it changes at this stage. */
+  waterTempC: number | null;
+}
+
+/**
+ * What has to change by hand when a stage starts: the valve, the kettle
+ * temperature, or nothing. The first stage always states its valve position.
+ */
+export function stageCue(steps: PourStep[], index: number, brewTempC: number): StageCue {
+  const step = steps[index];
+  if (!step) return { valve: null, waterTempC: null };
+  const previous = steps[index - 1];
+  const valve = step.valve ?? null;
+  const temp = step.waterTempC ?? brewTempC;
+  const previousTemp = previous ? (previous.waterTempC ?? brewTempC) : brewTempC;
+  return {
+    valve: valve !== (previous?.valve ?? null) ? valve : null,
+    // No water is poured during the drawdown, so its temperature is irrelevant.
+    waterTempC: step.kind !== 'drawdown' && temp !== previousTemp ? temp : null,
+  };
+}
+
 export function totalWaterOfSteps(steps: PourStep[]): number {
   if (steps.length === 0) return 0;
   return steps[steps.length - 1].targetWaterG;
@@ -108,6 +133,9 @@ export function brewDraftFromRecipe(recipe: BrewRecipe): BrewDraft {
     coffeeBeanId: null,
     notes: recipe.notes ?? '',
     labelColor: recipe.labelColor,
+    brewer: recipe.brewer,
+    grindSize: recipe.grindSize,
+    iceG: recipe.iceG,
     source: 'recipe',
   };
 }
@@ -123,7 +151,7 @@ export function defaultBrewDraft(): BrewDraft {
   });
   return {
     recipeId: null,
-    recipeName: 'Quick V60',
+    recipeName: 'Quick brew',
     coffeeDoseG: DEFAULT_BREW.coffeeDoseG,
     ratio: DEFAULT_BREW.ratio,
     waterTempC: DEFAULT_BREW.waterTempC,
@@ -135,6 +163,9 @@ export function defaultBrewDraft(): BrewDraft {
     coffeeBeanId: null,
     notes: '',
     labelColor: null,
+    brewer: null,
+    grindSize: null,
+    iceG: null,
     source: 'calculator',
   };
 }

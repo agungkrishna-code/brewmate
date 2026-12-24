@@ -1,22 +1,14 @@
+import { STARTER_TEXT_TO_ID } from '@/constants/starter-recipes';
 import type { Language } from '@/i18n';
 import type {
-  BrewRecipe,
   BrewRatings,
   GrinderDraft,
-  GrinderProfile,
-  PourStep,
   ProcessMethod,
   RatingCategory,
   RatingKey,
   RoastLevel,
   StepKind,
 } from '@/types';
-
-/** Fixed ids so seeded rows can be referenced from code and from seed recipes. */
-export const BUILTIN_GRINDER_IDS = {
-  s5Pro: 'grinder-timemore-s5-pro',
-  c5Pro: 'grinder-timemore-c5-pro',
-} as const;
 
 export const PROCESS_METHODS: ProcessMethod[] = [
   'Washed',
@@ -191,7 +183,9 @@ export const DISCLAIMERS = {
   offline:
     'Everything is stored only on this device. Uninstalling the app removes your recipes, beans and brew journal unless you export a backup first.',
   grinder:
-    'TIMEMORE grinders are not interchangeable click-for-click. Brewmate never converts settings between models.',
+    'Every grinder reads differently, even within one brand. Brewmate never converts settings between models.',
+  credits:
+    'People and brands are named to credit published recipes and grinder data. Brewmate is not affiliated with or endorsed by any of them.',
 } as const;
 
 const DISCLAIMERS_ID = {
@@ -200,50 +194,14 @@ const DISCLAIMERS_ID = {
   offline:
     'Semua data hanya disimpan di perangkat ini. Menghapus aplikasi akan menghilangkan resep, biji kopi, dan jurnal seduh kecuali Anda mengekspor cadangan terlebih dahulu.',
   grinder:
-    'Grinder TIMEMORE tidak bisa disamakan antar model klik-demi-klik. Brewmate tidak pernah mengonversi setelan antar model.',
+    'Setiap grinder punya angka yang berbeda, bahkan dalam satu merek. Brewmate tidak pernah mengonversi setelan antar model.',
+  credits:
+    'Nama tokoh dan merek dicantumkan sebagai kredit atas resep dan data grinder yang mereka publikasikan. Brewmate tidak berafiliasi dengan atau didukung oleh mereka.',
 } as const;
 
 export function getDisclaimers(lang: Language) {
   return lang === 'id' ? DISCLAIMERS_ID : DISCLAIMERS;
 }
-
-/**
- * Keyed by the seeded English text rather than the recipe id, so a description
- * or note the user has rewritten no longer matches and is shown as written.
- * Starter recipes are only seeded once: when their wording changes, keep the
- * old text here for databases created by earlier versions.
- */
-const STARTER_TEXT_TO_ID = new Map<string, string>([
-  [
-    'The reference structure: bloom, three pours, slow drawdown.',
-    'Struktur acuan: bloom, tiga tuangan, dan penirisan perlahan.',
-  ],
-  [
-    'A balanced starting point for medium-light washed coffees.',
-    'Titik awal yang seimbang untuk kopi washed sangrai medium-light.',
-  ],
-  [
-    'Smaller dose, higher ratio, built for floral filter roasts.',
-    'Dosis lebih kecil, rasio lebih longgar, cocok untuk filter roast yang floral.',
-  ],
-  // Wording seeded by v1.0.0.
-  [
-    'Smaller dose, higher ratio — built for floral filter roasts.',
-    'Dosis lebih kecil, rasio lebih longgar, cocok untuk filter roast yang floral.',
-  ],
-  [
-    'Try slightly cooler water if the cup turns sharp.',
-    'Coba air sedikit lebih dingin jika rasa terasa terlalu tajam.',
-  ],
-  [
-    'A larger cup with an even, three-stage pour.',
-    'Porsi lebih besar dengan tiga tahap tuangan yang merata.',
-  ],
-  [
-    'Use a coarser grind if the drawdown runs past 3:30.',
-    'Gunakan gilingan lebih kasar jika waktu penirisan melewati 3:30.',
-  ],
-]);
 
 function localizeStarterText(text: string | null): string | null {
   return text == null ? text : STARTER_TEXT_TO_ID.get(text) ?? text;
@@ -261,120 +219,19 @@ export function localizeStarterRecipe<T extends { isStarter: boolean; descriptio
   };
 }
 
-export function localizeGrinderReferenceNote(grinder: GrinderProfile, lang: Language): string | null {
-  if (lang !== 'id') return grinder.referenceNote;
-  if (grinder.id === BUILTIN_GRINDER_IDS.s5Pro) {
-    return 'Referensi pour-over resmi pabrikan: 5.0–8.0 pada dial. Anggap sebagai rentang awal, lalu cicipi dan sesuaikan.';
-  }
-  if (grinder.id === BUILTIN_GRINDER_IDS.c5Pro) {
-    return 'TIMEMORE tidak merilis rentang pour-over resmi untuk model ini. Grinder ini punya 48 klik per putaran (16 langkah makro), jadi catat rentang kerja Anda sendiri.';
-  }
-  return grinder.referenceNote;
-}
-
-type StepSeed = { label: string; kind: StepKind; add: number; durationS: number };
-
-/** Builds cumulative pour steps from per-stage water additions. */
-function buildSteps(pours: StepSeed[]): PourStep[] {
-  let cumulative = 0;
-  return pours.map((seed, index) => {
-    cumulative += seed.add;
-    return {
-      stepOrder: index,
-      label: seed.label,
-      kind: seed.kind,
-      targetWaterG: Math.round(cumulative * 10) / 10,
-      durationS: seed.durationS,
-    };
-  });
-}
-
-const now = '2026-01-01T00:00:00.000Z';
-
-const starterBase = {
-  description: null,
-  grinderProfileId: null,
-  grindSetting: null,
-  isFavorite: false,
-  isStarter: true,
-  labelColor: null,
-  createdAt: now,
-  updatedAt: now,
-} as const;
-
-export const STARTER_RECIPES: Omit<BrewRecipe, 'id'>[] = [
-  {
-    ...starterBase,
-    name: 'Classic 4-Pour',
-    description: 'The reference structure: bloom, three pours, slow drawdown.',
-    coffeeDoseG: 15,
-    ratio: 16,
-    totalWaterG: 240,
-    waterTempC: 92,
-    bloomMultiplier: 3,
-    bloomDurationS: 45,
-    targetTimeS: 195,
-    notes: 'A balanced starting point for medium-light washed coffees.',
-    steps: buildSteps([
-      { label: 'Bloom', kind: 'bloom', add: 45, durationS: 45 },
-      { label: 'First pour', kind: 'pour', add: 75, durationS: 30 },
-      { label: 'Second pour', kind: 'pour', add: 70, durationS: 40 },
-      { label: 'Final pour', kind: 'pour', add: 50, durationS: 35 },
-      { label: 'Drawdown', kind: 'drawdown', add: 0, durationS: 45 },
-    ]),
-  },
-  {
-    ...starterBase,
-    name: 'Bright & Sweet',
-    description: 'Smaller dose, higher ratio, built for floral filter roasts.',
-    coffeeDoseG: 12,
-    ratio: 17,
-    totalWaterG: 204,
-    waterTempC: 94,
-    bloomMultiplier: 3,
-    bloomDurationS: 40,
-    targetTimeS: 150,
-    notes: 'Try slightly cooler water if the cup turns sharp.',
-    steps: buildSteps([
-      { label: 'Bloom', kind: 'bloom', add: 36, durationS: 40 },
-      { label: 'First pour', kind: 'pour', add: 84, durationS: 40 },
-      { label: 'Second pour', kind: 'pour', add: 84, durationS: 40 },
-      { label: 'Drawdown', kind: 'drawdown', add: 0, durationS: 30 },
-    ]),
-  },
-  {
-    ...starterBase,
-    name: 'Slow Single Pour',
-    description: 'A larger cup with an even, three-stage pour.',
-    coffeeDoseG: 18,
-    ratio: 16,
-    totalWaterG: 288,
-    waterTempC: 93,
-    bloomMultiplier: 2.5,
-    bloomDurationS: 40,
-    targetTimeS: 175,
-    notes: 'Use a coarser grind if the drawdown runs past 3:30.',
-    steps: buildSteps([
-      { label: 'Bloom', kind: 'bloom', add: 45, durationS: 40 },
-      { label: 'First pour', kind: 'pour', add: 81, durationS: 30 },
-      { label: 'Second pour', kind: 'pour', add: 81, durationS: 30 },
-      { label: 'Final pour', kind: 'pour', add: 81, durationS: 30 },
-      { label: 'Drawdown', kind: 'drawdown', add: 0, durationS: 45 },
-    ]),
-  },
-];
-
 export const EMPTY_GRINDER_DRAFT: GrinderDraft = {
   name: '',
-  brand: 'TIMEMORE',
+  brand: '',
   model: 'custom',
-  clicksPerRotation: 60,
+  clicksPerRotation: 0,
   settingUnit: 'clicks',
-  micronsPerClick: 20,
+  clicksPerNumber: null,
+  micronsPerClick: 0,
   macroStepsPerRotation: null,
   referenceMin: null,
   referenceMax: null,
   referenceNote: null,
+  referenceSource: null,
   preferredMin: null,
   preferredMax: null,
   notes: null,

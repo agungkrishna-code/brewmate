@@ -3,15 +3,15 @@
 import { labelColorAt, nextLabelColor } from '@/constants/label-colors';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { addColumnIfMissing } from './columns';
+
 const LABELLED_TABLES = ['brew_recipes', 'coffee_beans'] as const;
 export type LabelledTable = (typeof LABELLED_TABLES)[number];
 
 /** Adds the column where it is missing. Safe to run again. */
 export async function addLabelColorColumns(db: SQLiteDatabase): Promise<void> {
   for (const table of LABELLED_TABLES) {
-    const columns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
-    if (columns.some((column) => column.name === 'label_color')) continue;
-    await db.execAsync(`ALTER TABLE ${table} ADD COLUMN label_color INTEGER`);
+    await addColumnIfMissing(db, table, 'label_color', 'INTEGER');
   }
 }
 

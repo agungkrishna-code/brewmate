@@ -42,7 +42,7 @@
     "start": "expo start",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/logic.test.ts",
+    "test": "tsx --test tests/logic.test.ts tests/library.test.ts tests/database.test.ts",
     "lint": "eslint . --ext .ts,.tsx",
     "prebuild": "expo prebuild --platform android"
   },

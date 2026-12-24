@@ -267,7 +267,7 @@ export default function SettingsScreen() {
           </AppText>
         </View>
         <AppText variant="caption" tone="faint" style={styles.disclaimer}>
-          {disclaimers.starterRecipes}
+          {disclaimers.starterRecipes} {disclaimers.credits}
         </AppText>
       </View>
     </StackScreen>

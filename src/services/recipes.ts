@@ -1,6 +1,15 @@
 /** Recipe library with nested pour steps. */
 
-import type { BrewRecipe, BrewRecipeSummary, PourStep, RecipeDraft, StepKind } from '@/types';
+import type {
+  BrewerId,
+  BrewRecipe,
+  BrewRecipeSummary,
+  GrindSize,
+  PourStep,
+  RecipeDraft,
+  StepKind,
+  ValveState,
+} from '@/types';
 import { resolveLabelColor } from '@/database/label-colors';
 import { createId } from '@/utils/id';
 import { stepsDuration } from '@/services/brewing/timeline';
@@ -23,6 +32,11 @@ interface RecipeRow {
   is_favorite: number;
   is_starter: number;
   label_color: number | null;
+  brewer: BrewerId | null;
+  grind_size: GrindSize | null;
+  author: string | null;
+  source: string | null;
+  ice_g: number | null;
   created_at: string;
   updated_at: string;
   step_count?: number;
@@ -38,6 +52,8 @@ interface StepRow {
   kind: StepKind;
   target_water_g: number;
   duration_s: number;
+  valve: ValveState | null;
+  water_temp_c: number | null;
 }
 
 function mapRecipe(row: RecipeRow, steps: PourStep[]): BrewRecipe {
@@ -58,6 +74,11 @@ function mapRecipe(row: RecipeRow, steps: PourStep[]): BrewRecipe {
     isFavorite: row.is_favorite === 1,
     isStarter: row.is_starter === 1,
     labelColor: row.label_color,
+    brewer: row.brewer,
+    grindSize: row.grind_size,
+    author: row.author,
+    source: row.source,
+    iceG: row.ice_g,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     steps,
@@ -72,6 +93,8 @@ function mapStep(row: StepRow): PourStep {
     kind: row.kind,
     targetWaterG: row.target_water_g,
     durationS: row.duration_s,
+    valve: row.valve,
+    waterTempC: row.water_temp_c,
   };
 }
 
@@ -79,7 +102,7 @@ const RECIPE_COLUMNS = `
   r.id, r.name, r.description, r.coffee_dose_g, r.ratio, r.total_water_g, r.water_temp_c,
   r.bloom_multiplier, r.bloom_duration_s, r.grinder_profile_id, r.grind_setting,
   r.target_time_s, r.notes, r.is_favorite, r.is_starter, r.label_color,
-  r.created_at, r.updated_at
+  r.brewer, r.grind_size, r.author, r.source, r.ice_g, r.created_at, r.updated_at
 `;
 
 async function stepsByRecipe(db: SQLiteDatabase): Promise<Map<string, PourStep[]>> {
@@ -153,7 +176,10 @@ export async function countFavoriteRecipes(db: SQLiteDatabase): Promise<number> 
   return row?.count ?? 0;
 }
 
-/** The recipe behind the most recent brew, falling back to the newest recipe. */
+/**
+ * The recipe behind the most recent brew. Before the first brew it is the one
+ * the user touched last, else the first starter: seeded rows share a timestamp.
+ */
 export async function getLastUsedRecipe(db: SQLiteDatabase): Promise<BrewRecipe | null> {
   const usage = await db.getFirstAsync<{ recipe_id: string }>(
     `SELECT b.recipe_id FROM brew_sessions b
@@ -165,7 +191,7 @@ export async function getLastUsedRecipe(db: SQLiteDatabase): Promise<BrewRecipe 
     if (recipe) return recipe;
   }
   const newest = await db.getFirstAsync<{ id: string }>(
-    'SELECT id FROM brew_recipes ORDER BY updated_at DESC LIMIT 1'
+    'SELECT id FROM brew_recipes ORDER BY updated_at DESC, rowid ASC LIMIT 1'
   );
   return newest ? getRecipe(db, newest.id) : null;
 }
@@ -176,8 +202,9 @@ async function replaceSteps(db: SQLiteDatabase, recipeId: string, steps: PourSte
   for (let index = 0; index < ordered.length; index += 1) {
     const step = ordered[index];
     await db.runAsync(
-      `INSERT INTO brew_pour_steps (id, recipe_id, step_order, label, kind, target_water_g, duration_s)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO brew_pour_steps (
+         id, recipe_id, step_order, label, kind, target_water_g, duration_s, valve, water_temp_c
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         createId('step-'),
         recipeId,
@@ -186,6 +213,8 @@ async function replaceSteps(db: SQLiteDatabase, recipeId: string, steps: PourSte
         step.kind,
         step.targetWaterG,
         Math.max(1, Math.round(step.durationS)),
+        step.valve ?? null,
+        step.waterTempC ?? null,
       ]
     );
   }
@@ -210,8 +239,9 @@ export async function createRecipe(db: SQLiteDatabase, draft: RecipeDraft): Prom
       `INSERT INTO brew_recipes (
         id, name, description, coffee_dose_g, ratio, total_water_g, water_temp_c,
         bloom_multiplier, bloom_duration_s, grinder_profile_id, grind_setting,
-        target_time_s, notes, is_favorite, is_starter, label_color, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+        target_time_s, notes, is_favorite, is_starter, label_color,
+        brewer, grind_size, author, source, ice_g, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         draft.name.trim(),
@@ -228,6 +258,11 @@ export async function createRecipe(db: SQLiteDatabase, draft: RecipeDraft): Prom
         draft.notes.trim() || null,
         draft.isFavorite ? 1 : 0,
         labelColor,
+        draft.brewer,
+        draft.grindSize,
+        draft.author,
+        draft.source,
+        draft.iceG,
         now,
         now,
       ]
@@ -251,7 +286,8 @@ export async function updateRecipe(
           SET name = ?, description = ?, coffee_dose_g = ?, ratio = ?, total_water_g = ?,
               water_temp_c = ?, bloom_multiplier = ?, bloom_duration_s = ?,
               grinder_profile_id = ?, grind_setting = ?, target_time_s = ?, notes = ?,
-              is_favorite = ?, label_color = COALESCE(?, label_color), updated_at = ?
+              is_favorite = ?, label_color = COALESCE(?, label_color), brewer = ?,
+              grind_size = ?, author = ?, source = ?, ice_g = ?, updated_at = ?
         WHERE id = ?`,
       [
         draft.name.trim(),
@@ -268,6 +304,11 @@ export async function updateRecipe(
         draft.notes.trim() || null,
         draft.isFavorite ? 1 : 0,
         draft.labelColor,
+        draft.brewer,
+        draft.grindSize,
+        draft.author,
+        draft.source,
+        draft.iceG,
         new Date().toISOString(),
         id,
       ]
@@ -284,20 +325,11 @@ export async function duplicateRecipe(
   const source = await getRecipe(db, id);
   if (!source) return null;
   return createRecipe(db, {
+    ...recipeToDraft(source),
     name: `${source.name} ${copySuffix}`,
-    description: source.description ?? '',
-    coffeeDoseG: source.coffeeDoseG,
-    ratio: source.ratio,
-    waterTempC: source.waterTempC,
-    bloomMultiplier: source.bloomMultiplier,
-    bloomDurationS: source.bloomDurationS,
-    grinderProfileId: source.grinderProfileId,
-    grindSetting: source.grindSetting,
-    notes: source.notes ?? '',
     isFavorite: false,
     // A copy gets its own colour so the two stay apart in the list.
     labelColor: null,
-    steps: source.steps,
   });
 }
 
@@ -331,6 +363,11 @@ export function recipeToDraft(recipe: BrewRecipe): RecipeDraft {
     notes: recipe.notes ?? '',
     isFavorite: recipe.isFavorite,
     labelColor: recipe.labelColor,
+    brewer: recipe.brewer,
+    grindSize: recipe.grindSize,
+    author: recipe.author,
+    source: recipe.source,
+    iceG: recipe.iceG,
     steps: recipe.steps,
   };
 }

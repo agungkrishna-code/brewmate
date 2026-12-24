@@ -3,19 +3,23 @@ import type { GuideArticle } from './guide';
 export const GUIDE_ARTICLES_ID: GuideArticle[] = [
   {
     slug: 'v60-basics',
-    title: 'V60, langkah demi langkah',
+    title: 'Pour over, langkah demi langkah',
     summary: 'Resep satu cangkir yang konsisten beserta alasan di balik tiap tahap.',
     sections: [
       {
-        heading: 'Cara kerja V60',
+        heading: 'Cara kerja pour over',
         blocks: [
           {
             type: 'paragraph',
-            text: 'V60 terdiri dari kerucut, kertas filter, dan gravitasi. Air melewati bubuk kopi sekali saja, sehingga ukuran gilingan, cara menuang, dan kertas filter langsung membentuk rasa di cangkir. Metode ini memang tidak sepemaaf French press, tetapi sangat mudah diulang jika variabel lainnya dijaga tetap.',
+            text: 'Dripper, kertas filter, dan gravitasi. Air melewati bubuk kopi sekali saja, sehingga ukuran gilingan, cara menuang, dan kertas filter langsung membentuk rasa di cangkir. Metode ini memang tidak sepemaaf French press, tetapi mudah diulang jika variabel lainnya dijaga tetap.',
           },
           {
             type: 'paragraph',
-            text: 'Kertas filter menahan sebagian besar minyak dan partikel halus. Dari situlah karakter cangkir yang bersih dan jernih berasal—dan itulah alasan perubahan kecil pada gilingan langsung terasa di lidah.',
+            text: 'Kertas filter menahan sebagian besar minyak dan partikel halus. Dari situlah karakter cangkir yang bersih dan jernih berasal, dan itulah alasan perubahan kecil pada gilingan langsung terasa di lidah.',
+          },
+          {
+            type: 'paragraph',
+            text: 'Resep di bawah ditulis untuk V60. Resep ini juga layak menjadi seduhan pertama di dripper kerucut atau dasar rata lainnya; daftar resep punya resep khusus untuk masing-masing.',
           },
         ],
       },
@@ -31,7 +35,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
               {
                 label: 'Gilingan',
                 value: 'Sedang-halus',
-                hint: 'Sedikit lebih halus dari garam meja. Mulai dari sini lalu biarkan rasa yang menentukan.',
+                hint: 'Kira-kira seperti garam meja. Mulai dari sini lalu biarkan rasa yang menentukan.',
               },
               {
                 label: 'Suhu air',
@@ -150,7 +154,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
             type: 'bullets',
             items: [
               'Catat angka setelan, waktu penirisan, dan satu kata tentang rasanya.',
-              'Geser satu klik, bukan satu putaran penuh.',
+              'Geser sedikit saja: satu atau dua klik, atau setengah angka pada dial bernomor.',
               'Cicipi kopi setelah sedikit mendingin. Kopi yang terlalu panas menyembunyikan kemanisan dan aftertaste.',
             ],
           },
@@ -200,27 +204,41 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
         heading: 'Pada grinder Anda',
         blocks: [
           {
+            type: 'paragraph',
+            text: 'Tiap resep menyebut ukuran giling, bukan angka, karena tidak ada dua model grinder yang memakai skala yang sama. Brewmate mencari ukuran itu di dalam rentang grinder yang Anda pakai lalu menunjukkan titik mulainya.',
+          },
+          {
             type: 'table',
             rows: [
               {
-                label: 'Chestnut S5 Pro',
-                value: '90 klik per putaran',
-                hint: '15 mikron per klik. TIMEMORE mencantumkan rentang pour-over di 5.0 hingga 8.0 pada dial.',
+                label: 'Sedang-halus',
+                value: 'Bagian terhalus dari rentang',
+                hint: 'Seperti garam meja. Sebagian besar resep satu cangkir mulai di sini.',
               },
               {
-                label: 'Chestnut C5 Pro',
-                value: '48 klik per putaran',
-                hint: '31 mikron per klik, 16 langkah makro. TIMEMORE tidak merilis rentang pour-over resmi untuk model ini.',
+                label: 'Sedang',
+                value: 'Bagian tengah rentang',
+                hint: 'Seperti pasir pantai. Umum untuk dripper dasar rata dan Switch.',
+              },
+              {
+                label: 'Sedang-kasar',
+                value: 'Bagian terkasar dari rentang',
+                hint: 'Seperti pasir kasar. Untuk dosis besar dan banyak tuangan kecil.',
+              },
+              {
+                label: 'Kasar',
+                value: 'Ujung rentang dan seterusnya',
+                hint: 'Seperti garam laut kasar. Dipakai metode 4:6.',
               },
             ],
           },
           {
             type: 'paragraph',
-            text: 'Satu klik pada C5 Pro menggerakkan burr kira-kira dua kali lipat lebih jauh daripada satu klik pada S5 Pro. Ubah satu klik tiap kali pada grinder mana pun, lalu cicipi sebelum mengubah lagi.',
+            text: 'Setelah Anda menyimpan rentang kerja sendiri, Brewmate memakai rentang itu. Catatan Anda lebih mengenal burr Anda daripada angka mana pun yang dipublikasikan.',
           },
           {
             type: 'note',
-            text: 'Jangan pernah menyalin angka klik dari satu model grinder ke model lainnya. Kedua model TIMEMORE ini tidak memakai skala yang sama.',
+            text: 'Jangan pernah menyalin angka klik dari satu model grinder ke model lainnya. Angka yang sama berarti gilingan yang berbeda.',
           },
         ],
       },
@@ -248,8 +266,8 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
         detail: 'Siklus mengubah satu variabel pada satu waktu.',
       },
       {
-        label: 'TIMEMORE, halaman produk Chestnut S5 Pro',
-        detail: '90 klik, 15 mikron per klik, referensi pour-over 5.0 hingga 8.0.',
+        label: 'Brewmate',
+        detail: 'Cara menempatkan ukuran giling di dalam rentang sebuah grinder.',
       },
     ],
   },
@@ -268,7 +286,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
           {
             type: 'table',
             rows: [
-              { label: 'Rentang umum V60', value: '1:15 hingga 1:17' },
+              { label: 'Rentang umum pour over', value: '1:15 hingga 1:17' },
               { label: '15 g kopi pada 1:16', value: '240 g air' },
               { label: '15 g kopi pada 1:16,7', value: '250 g air' },
               {
@@ -289,7 +307,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'Referensi SCA adalah 92 hingga 96°C saat air menyentuh bubuk kopi. Teko kehilangan beberapa derajat panas di udara dan pada dripper yang dingin, jadi bilas dan hangatkan V60 beserta kertas filternya terlebih dahulu.',
+            text: 'Referensi SCA adalah 92 hingga 96°C saat air menyentuh bubuk kopi. Teko kehilangan beberapa derajat panas di udara dan pada dripper yang dingin, jadi bilas dan hangatkan dripper beserta kertas filternya terlebih dahulu.',
           },
           {
             type: 'table',
@@ -449,7 +467,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
               {
                 label: '2',
                 title: 'Ubah gilingan',
-                text: 'Geser satu klik ke arah yang ditunjukkan rasa. Seduh lagi dengan semua variabel lain tetap sama.',
+                text: 'Geser sedikit ke arah yang ditunjukkan rasa. Seduh lagi dengan semua variabel lain tetap sama.',
               },
               {
                 label: '3',
@@ -575,7 +593,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'Setelan yang sempurna di minggu kedua bisa terasa berbeda di minggu kelima. Lakukan dial-in ulang daripada menganggap angka lama selalu cocok. Ubah satu klik dan cicipi sebelum mengubah hal lain.',
+            text: 'Setelan yang sempurna di minggu kedua bisa terasa berbeda di minggu kelima. Lakukan dial-in ulang daripada menganggap angka lama selalu cocok. Ubah gilingan sedikit saja dan cicipi sebelum mengubah hal lain.',
           },
         ],
       },
@@ -672,31 +690,39 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
   },
   {
     slug: 'grinder-calibration',
-    title: 'Kalibrasi grinder TIMEMORE Anda',
+    title: 'Kalibrasi grinder Anda',
     summary: 'Temukan titik nol, tentukan rentang kerja, dan catat dalam satuan asli grinder.',
     sections: [
       {
-        heading: 'Temukan titik nol (zero point)',
+        heading: 'Temukan titik nol',
         blocks: [
+          {
+            type: 'paragraph',
+            text: 'Setelan grinder manual dihitung dari titik saat burr menutup. Jika titik itu meleset, setiap angka yang Anda salin dari resep atau tabel ikut meleset sebanyak itu.',
+          },
           {
             type: 'steps',
             items: [
               {
                 label: '1',
-                title: 'Mulai dari posisi longgar',
-                text: 'Putar dial ke posisi cukup kasar. Bersihkan sisa bubuk kopi lama dengan kuas.',
+                title: 'Mulai terbuka dan kosong',
+                text: 'Atur grinder jauh lebih kasar dari kebutuhan. Sikat sisa bubuk dan pastikan tidak ada biji di dalam.',
               },
               {
                 label: '2',
                 title: 'Putar menutup perlahan',
-                text: 'Putar ke arah halus hingga burr baru saja bersentuhan. Pada S5 Pro, bunyi gesekan tipis saat diberi tekanan samping adalah hal wajar karena celah nolnya sekitar 0,075 mm.',
+                text: 'Putar ke arah halus tanpa dipaksa sampai burr tidak lagi berputar bebas. Itulah titik nol.',
               },
               {
                 label: '3',
-                title: 'Mundurkan sedikit',
-                text: 'Putar mundur satu atau dua klik ke arah kasar dari titik sentuh. Itulah titik nol praktis Anda untuk mencatat setelan.',
+                title: 'Hitung dari sana',
+                text: 'Buka grinder ke setelan Anda sambil menghitung klik atau putaran. Pada dial bernomor, pastikan angkanya 0 di titik ini.',
               },
             ],
+          },
+          {
+            type: 'note',
+            text: 'Untuk grinder elektrik, ikuti petunjuk pabrikan. Jangan nyalakan motor saat burr bersentuhan.',
           },
         ],
       },
@@ -705,7 +731,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'Rentang kerja adalah jendela setelan yang menghasilkan rasa enak untuk kopi yang paling sering Anda seduh, bukan satu angka baku. Mulai dari rentang referensi jika ada, seduh, lalu geser satu klik tiap kali.',
+            text: 'Rentang kerja adalah jendela setelan yang menghasilkan rasa enak untuk kopi yang paling sering Anda seduh, bukan satu angka baku. Mulai dari rentang pour over jika Brewmate menampilkannya, seduh, lalu geser sedikit demi sedikit.',
           },
           {
             type: 'steps',
@@ -730,22 +756,31 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
         ],
       },
       {
-        heading: 'Dua grinder bawaan Brewmate',
+        heading: 'Tiga cara membaca setelan',
         blocks: [
           {
             type: 'table',
             rows: [
               {
-                label: 'Chestnut S5 Pro',
-                value: '90 klik, 15 µm per klik',
-                hint: 'Referensi pour-over: 5.0 hingga 8.0 pada dial, atau 50 hingga 80 klik.',
+                label: 'Klik dari nol',
+                value: 'Comandante C40: 18 hingga 35 klik',
+                hint: 'Anda menghitung setiap klik dari posisi tertutup.',
               },
               {
-                label: 'Chestnut C5 Pro',
-                value: '48 klik, 31 µm per klik',
-                hint: '16 langkah makro per putaran. Tidak ada rentang pour-over resmi, sehingga catatan Anda sendiri sangat berharga.',
+                label: 'Angka pada dial',
+                value: 'TIMEMORE S5 Pro: 5 hingga 8 pada dial',
+                hint: 'Anda membaca angka yang tercetak pada grinder.',
+              },
+              {
+                label: 'Putaran penuh',
+                value: 'TIMEMORE C3 ESP Pro: 1,4 hingga 2,0 putaran',
+                hint: 'Anda menghitung putaran utuh dari posisi tertutup.',
               },
             ],
+          },
+          {
+            type: 'paragraph',
+            text: 'Rentang bertanda pabrikan berasal dari pembuat grinder. Rentang bertanda hasil uji berasal dari ulasan dan tabel yang dipublikasikan. Jika keduanya tidak kami temukan, Brewmate mengatakannya dan tidak menebak.',
           },
           {
             type: 'note',
@@ -770,12 +805,16 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
     ],
     sources: [
       {
-        label: 'TIMEMORE, halaman produk Chestnut S5 Pro',
-        detail: '90 klik per putaran, 15 mikron per klik, referensi pour-over.',
+        label: 'Comandante, tanya jawab',
+        detail: 'Rentang klik C40 untuk pour over.',
       },
       {
-        label: 'TIMEMORE, spesifikasi Chestnut C5 Pro',
-        detail: '48 klik per putaran, 31 mikron per klik, 16 langkah makro.',
+        label: 'TIMEMORE, halaman produk Chestnut S5 Pro',
+        detail: 'Referensi pour over pada dial.',
+      },
+      {
+        label: 'The Coffee Chronicler, grind size chart',
+        detail: 'Rentang hasil uji, termasuk C3 ESP Pro.',
       },
       {
         label: 'BaristaPath, How to dial in grind size',
@@ -812,7 +851,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
               { label: 'Rasio', value: '1:15' },
               {
                 label: 'Gilingan',
-                value: 'Sedang-kasar',
+                value: 'Kasar',
                 hint: 'Lebih kasar daripada titik awal V60 pada umumnya.',
               },
               { label: 'Suhu air', value: '92°C' },
@@ -827,18 +866,18 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
           {
             type: 'steps',
             items: [
-              { label: '0:00', title: 'Tuang pertama', text: 'Tuang hingga 60 g.' },
+              { label: '0:00', title: 'Tuang pertama', text: 'Tuang hingga 50 g.' },
               {
                 label: '0:45',
                 title: 'Tuang kedua',
                 text: 'Tuang hingga 120 g. Ini menyelesaikan 40 persen bagian pertama.',
               },
               { label: '1:30', title: 'Tuang ketiga', text: 'Tuang hingga 180 g.' },
-              { label: '2:15', title: 'Tuang keempat', text: 'Tuang hingga 240 g.' },
+              { label: '2:10', title: 'Tuang keempat', text: 'Tuang hingga 240 g.' },
               {
-                label: '3:00',
+                label: '2:40',
                 title: 'Tuang terakhir',
-                text: 'Tuang hingga 300 g. Biarkan air turun habis sekitar 3:30.',
+                text: 'Tuang hingga 300 g. Biarkan air turun, lalu angkat dripper pada 3:30.',
               },
             ],
           },
@@ -851,7 +890,7 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
             type: 'bullets',
             items: [
               'Tuang pertama 40 g, kedua 80 g: lebih manis dan keasaman lebih lembut.',
-              'Tuang pertama 60 g, kedua 60 g: seimbang.',
+              'Tuang pertama 60 g, kedua 60 g: seimbang. Resep di atas, 50 g lalu 70 g, sedikit condong ke manis.',
               'Tuang pertama 80 g, kedua 40 g: lebih cerah dan keasaman lebih menonjol.',
             ],
           },
@@ -892,6 +931,297 @@ export const GUIDE_ARTICLES_ID: GuideArticle[] = [
       {
         label: 'Honest Coffee Guide, 4:6 method',
         detail: 'Bagaimana pembagian 40 persen dan 60 persen mengubah rasa cangkir.',
+      },
+    ],
+  },
+  {
+    slug: 'choose-a-dripper',
+    title: 'Dripper mana untuk apa',
+    summary: 'Kerucut, dasar rata, berkatup, atau kertas tebal, dan apa yang diminta masing-masing.',
+    sections: [
+      {
+        heading: 'Kerucut atau dasar rata',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Dripper kerucut mengumpulkan kopi menjadi lapisan dalam yang mengalir lewat satu lubang. Dasar rata menyebarkannya menjadi lapisan tipis yang merata. Roaster sering menyebut dasar rata lebih pemaaf, sedangkan kerucut lebih peka terhadap cara Anda menuang.',
+          },
+          {
+            type: 'table',
+            rows: [
+              {
+                label: 'V60',
+                value: 'Kerucut, satu lubang besar',
+                hint: 'Gilingan dan tuangan Anda yang mengatur aliran. Kebanyakan resep ditulis untuknya.',
+              },
+              {
+                label: 'Origami',
+                value: 'Kerucut berusuk',
+                hint: 'Bisa memakai kertas kerucut atau wave, jadi bisa diseduh dengan dua cara.',
+              },
+              {
+                label: 'Kalita Wave',
+                value: 'Dasar rata, tiga lubang kecil',
+                hint: 'Lubang kecil memperlambat dan meratakan aliran.',
+              },
+              {
+                label: 'Orea',
+                value: 'Dasar rata, aliran cepat',
+                hint: 'V4 punya empat alas yang bisa ditukar untuk mengubah aliran.',
+              },
+              {
+                label: 'Chemex',
+                value: 'Kerucut dengan kertas tebal',
+                hint: 'Cangkir sangat bersih. Giling sedikit lebih kasar agar tidak mampat.',
+              },
+              {
+                label: 'Hario Switch',
+                value: 'Kerucut dengan katup',
+                hint: 'Ditutup untuk merendam, dibuka untuk mengalirkan. Lihat artikel Switch.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Memindahkan resep ke dripper lain',
+        blocks: [
+          {
+            type: 'bullets',
+            items: [
+              'Pertahankan dosis, air, dan suhu. Ubah gilingan lebih dulu.',
+              'Jika turun jauh lebih lambat dari resep, kasarkan gilingan. Jika terlalu cepat, haluskan.',
+              'Waktu selesainya bisa berbeda. Nilai rasanya, bukan jamnya.',
+              'Pakai kertas yang dibuat untuk dripper Anda, dan bilas sebelum menyeduh.',
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Jika Anda hanya punya satu',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Semuanya bisa menghasilkan cangkir yang enak. Saring daftar resep menurut dripper Anda, seduh satu resep tiga kali, dan kenali sifatnya sebelum membeli yang lain.',
+          },
+          {
+            type: 'note',
+            text: 'Brewmate menyebut nama dripper dan pabrikan agar Anda tahu untuk apa sebuah resep ditulis. Tidak ada yang berafiliasi dengan aplikasi ini.',
+          },
+        ],
+      },
+    ],
+    sources: [
+      {
+        label: 'Ozone Coffee, Kalita Wave brew guide',
+        detail: 'Dasar rata dibanding kerucut, alas tiga lubang, dan kertas wave.',
+      },
+      {
+        label: 'ORIGAMI, segalanya tentang dripper Origami',
+        detail: 'Rusuk, serta kertas kerucut atau wave.',
+      },
+      {
+        label: 'OREA, panduan V4',
+        detail: 'Empat alas dan resep untuk masing-masing.',
+      },
+      {
+        label: 'Chemex, Materials and process',
+        detail: 'Kertas filter yang tebal.',
+      },
+    ],
+  },
+  {
+    slug: 'switch-technique',
+    title: 'Memakai katup Switch',
+    summary: 'Kapan menahan air, kapan melepasnya, dan pengaruhnya di cangkir.',
+    sections: [
+      {
+        heading: 'Dua alat seduh dalam satu',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Dengan katup terbuka, Switch bekerja seperti V60: air mengalir melewati kopi lalu keluar. Dengan katup tertutup, kopi terendam di seluruh air, mirip French press yang memakai kertas filter.',
+          },
+          {
+            type: 'bullets',
+            items: [
+              'Perkolasi, katup terbuka: lebih jernih dan lebih bergantung pada tuangan Anda.',
+              'Imersi, katup tertutup: lebih bulat dan lebih mudah diulang, karena waktulah yang bekerja.',
+              'Kebanyakan resep Switch memakai keduanya.',
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Tiga pola untuk dicoba',
+        blocks: [
+          {
+            type: 'table',
+            rows: [
+              {
+                label: 'Buka, lalu tutup',
+                value: 'Weihong Zhang, harian',
+                hint: 'Bloom dengan katup terbuka, tutup pada 0:40, tuang sisanya, lalu buka pada 2:00.',
+              },
+              {
+                label: 'Tutup, buka, tutup',
+                value: 'Ole Kristian Bøen',
+                hint: 'Rendam bloom, alirkan satu tuangan, lalu rendam lagi.',
+              },
+              {
+                label: 'Buka, buka, tutup dan lebih dingin',
+                value: 'Tetsu Kasuya, hybrid',
+                hint: 'Dua tuangan mengalir panas. Yang terakhir direndam dengan air jauh lebih dingin.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Kebiasaan yang baik',
+        blocks: [
+          {
+            type: 'bullets',
+            items: [
+              'Periksa katup sebelum menuang. Lupa membuka katup adalah kesalahan yang paling sering terjadi.',
+              'Jangan mengisi melewati bibir dripper saat katup tertutup. Airnya tidak punya jalan keluar.',
+              'Buka katup perlahan dan biarkan air turun tanpa diaduk.',
+              'Jika air turun lambat setelah direndam, kasarkan gilingan.',
+            ],
+          },
+          {
+            type: 'note',
+            text: 'Saat menyeduh, Brewmate memberi tahu kapan membuka dan menutup katup, dan menyebutkan perubahannya satu tahap lebih awal.',
+          },
+        ],
+      },
+    ],
+    sources: [
+      {
+        label: 'Homegrounds, Coffee brew timer',
+        detail: 'Resep Switch Zhang dan Bøen.',
+      },
+      {
+        label: 'Honest Coffee Guide, Tetsu Kasuya hybrid method',
+        detail: 'Urutan katup dan tuangan terakhir yang lebih dingin.',
+      },
+    ],
+  },
+  {
+    slug: 'iced-pour-over',
+    title: 'Pour over es',
+    summary: 'Seduh pekat dan panas ke atas es, dan hitung es sebagai air.',
+    sections: [
+      {
+        heading: 'Konsep dasarnya',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Air panas menarik aroma dan keasaman yang tertinggal pada seduhan dingin. Menyeduh langsung ke atas es menjaga keduanya sekaligus mendinginkan kopi seketika. Es mencair ke dalam cangkir, jadi sebagian air Anda harus berupa es sejak awal.',
+          },
+        ],
+      },
+      {
+        heading: 'Membagi air',
+        blocks: [
+          {
+            type: 'table',
+            rows: [
+              {
+                label: 'James Hoffmann',
+                value: '300 g panas + 200 g es',
+                hint: '32,5 g kopi. Es adalah 40 persen dari air.',
+              },
+              {
+                label: 'Partners Coffee',
+                value: '200 g panas + 100 g es',
+                hint: '20 g kopi. Es adalah sepertiga dari air.',
+              },
+              {
+                label: 'OREA',
+                value: '160 g panas + 140 g es',
+                hint: '18 g kopi. Es hampir setengah dari air.',
+              },
+            ],
+          },
+          {
+            type: 'paragraph',
+            text: 'Rasio totalnya tetap dekat dengan seduhan panas, antara 1:15 dan 1:17 dengan es ikut dihitung.',
+          },
+          {
+            type: 'note',
+            text: 'Di Brewmate, total air adalah air yang Anda tuang. Es dicantumkan terpisah dan ikut berubah saat Anda mengubah dosis.',
+          },
+        ],
+      },
+      {
+        heading: 'Langkah demi langkah',
+        blocks: [
+          {
+            type: 'steps',
+            items: [
+              {
+                label: '1',
+                title: 'Timbang es',
+                text: 'Masukkan ke server, letakkan dripper di atasnya, lalu nolkan timbangan.',
+              },
+              {
+                label: '2',
+                title: 'Giling sedikit lebih halus',
+                text: 'Air panas yang melewati kopi lebih sedikit, jadi ekstraksinya perlu dibantu.',
+              },
+              {
+                label: '3',
+                title: 'Seduh panas',
+                text: 'Bloom dan tuang seperti biasa, langsung ke atas es.',
+              },
+              {
+                label: '4',
+                title: 'Putar dan sajikan',
+                text: 'Putar server sampai sebagian besar es mencair, lalu tuang ke atas es baru.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Jika rasa belum pas',
+        blocks: [
+          {
+            type: 'table',
+            rows: [
+              {
+                label: 'Encer',
+                value: 'Kurangi es',
+                hint: 'Atau haluskan gilingan. Es yang besar dan sangat dingin mencair lebih lambat.',
+              },
+              {
+                label: 'Asam dan tipis',
+                value: 'Haluskan gilingan',
+                hint: 'Setelah itu coba air lebih panas.',
+              },
+              {
+                label: 'Pahit',
+                value: 'Kasarkan gilingan',
+                hint: 'Seduhan pendek dan pekat cepat terasa kasar jika gilingannya terlalu halus.',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    sources: [
+      {
+        label: 'Homegrounds, Coffee brew timer',
+        detail: 'Resep es James Hoffmann.',
+      },
+      {
+        label: 'Partners Coffee, Flash brew recipe',
+        detail: 'Seduhan gaya Jepang di atas es.',
+      },
+      {
+        label: 'OREA, panduan V4',
+        detail: 'Resep OG Iced.',
       },
     ],
   },

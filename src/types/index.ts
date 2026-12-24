@@ -5,6 +5,8 @@ export type {
   GrinderSettingUnit,
   GrindSetting,
   GrindSettingDetail,
+  GrindSizeRanges,
+  ReferenceSource,
 } from './grinder';
 export type {
   CoffeeBean,
@@ -14,11 +16,15 @@ export type {
   RoastLevel,
 } from './coffee';
 export type {
+  BrewerId,
   BrewRecipe,
   BrewRecipeSummary,
+  BrewSetup,
+  GrindSize,
   PourStep,
   RecipeDraft,
   StepKind,
+  ValveState,
 } from './recipe';
 export type {
   BrewDraft,

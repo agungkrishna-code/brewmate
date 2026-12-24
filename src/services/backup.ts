@@ -7,7 +7,9 @@
  */
 
 import { assignMissingLabelColors } from '@/database/label-colors';
+import { normalizeLegacyGrinders } from '@/database/legacy-grinders';
 import { BACKUP_TABLES, SCHEMA_VERSION, type BackupTable } from '@/database/schema';
+import { completeLegacyStarters } from '@/database/seed';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -200,6 +202,8 @@ export async function importBackupJson(
         summary.tables[table] = inserted;
         summary.total += inserted;
       }
+      await normalizeLegacyGrinders(db);
+      await completeLegacyStarters(db);
       await assignMissingLabelColors(db);
     });
   } finally {

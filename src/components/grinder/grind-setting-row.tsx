@@ -24,6 +24,12 @@ export function GrindSettingRow({
 }: GrindSettingRowProps) {
   const theme = useTheme();
   const { lang, t } = useTranslation();
+  const detail = grinder ? settingDetail(grinder, setting.settingValue, lang) : '';
+  const unit: Record<GrinderProfile['settingUnit'], string> = {
+    rotations: t.grinder.rotUnitShort,
+    clicks: t.grinder.clicksUnitShort,
+    dial: t.grinder.dialUnitShort,
+  };
 
   return (
     <View
@@ -37,11 +43,7 @@ export function GrindSettingRow({
           {setting.settingValue}
         </AppText>
         <AppText variant="caption" tone="muted" style={styles.unit}>
-          {grinder
-            ? grinder.settingUnit === 'rotations'
-              ? t.grinder.rotUnitShort
-              : t.grinder.clicksUnitShort
-            : ''}
+          {grinder ? unit[grinder.settingUnit] : ''}
         </AppText>
       </View>
 
@@ -55,9 +57,9 @@ export function GrindSettingRow({
             ? formatSetting(grinder, setting.settingValue, lang)
             : t.grinder.settingFallback(setting.settingValue)}
         </AppText>
-        {grinder ? (
+        {detail ? (
           <AppText variant="caption" tone="faint" tabular numberOfLines={1}>
-            {settingDetail(grinder, setting.settingValue, lang)}
+            {detail}
           </AppText>
         ) : null}
         {setting.notes ? (

@@ -8,12 +8,13 @@
   <a href="README.md">English</a>
 </p>
 
-Brewmate adalah pendamping seduh Hario V60 untuk Android. Aplikasi ini menghitung
-air, memandu waktu tiap tuangan, dan menyimpan catatan rasanya. Semua data ada di
+Brewmate adalah teman seduh pour over untuk Android, untuk dripper dan grinder apa
+pun. Aplikasi ini menghitung air, memandu waktu tiap tuangan, dan menyimpan catatan
+rasanya. Semua data ada di
 HP Anda, jadi bisa dipakai dalam mode pesawat dan tanpa akun.
 
 <p align="center">
-  <img src="docs/id/home.png" width="32%" alt="Layar Beranda dengan resep terakhir pada kartu merah dan tombol Mulai seduh" />
+  <img src="docs/id/home.png" width="32%" alt="Layar Beranda dengan resep terakhir pada kartu berwarna dan tombol Mulai seduh" />
   <img src="docs/id/timer.png" width="32%" alt="Timer seduh pada tahap kedua, menampilkan Tuang ke 120 g, waktu berjalan, dan sisa waktu ke tuangan berikutnya" />
   <img src="docs/id/recipes.png" width="32%" alt="Koleksi resep, tiap resep punya kartu berwarna dan profil tuangannya sendiri" />
 </p>
@@ -24,14 +25,27 @@ HP Anda, jadi bisa dipakai dalam mode pesawat dan tanpa akun.
 
 Atur dosis, rasio, suhu, bloom, dan sampai enam tuangan. Kalau satu tuangan
 diubah, selisihnya masuk ke tuangan lain, sehingga jumlahnya selalu pas dengan total
-air sampai 0,1 g. Simpan hasilnya sebagai resep, atau mulai dari salah satu dari
-tiga resep bawaan.
+air sampai 0,1 g. Pilih dripper, ukuran giling, dan es batu untuk kopi dingin, lalu
+simpan hasilnya sebagai resep sendiri.
+
+### Mulai dari resep yang sudah terbukti
+
+Ada 32 resep bawaan: 21 dari juara, roaster, dan penyeduh untuk V60, Origami, Orea,
+Kalita Wave, Chemex, Hario Switch, dan Solo Dripper, 3 resep es, 5 resep per jenis
+kopi (sangrai gelap, sangrai terang, natural dan honey, anaerobic, decaf), dan 3
+resep awal yang sederhana. Di antaranya ada Tetsu Kasuya, James Hoffmann, Scott Rao,
+Matt Winton, Lance Hedrick, Carlos Medina, Martin Wölfl, dan George Peng. Tiap resep
+dari tokoh mencantumkan nama dan sumbernya, dan catatannya menyebut nilai yang diisi
+oleh Brewmate. [Daftar lengkap beserta tautannya](docs/recipe-sources.md) (Inggris)
+ada di dokumentasi.
 
 ### Ikuti tuangannya
 
 Timer memenuhi layar dengan warna resepnya. Angka terbesar adalah berat yang
 harus dicapai di timbangan. Di bawahnya ada profil tuangan, sisa waktu, dan tahap
-berikutnya. HP bergetar saat tahap berganti dan layarnya tetap menyala.
+berikutnya. Untuk Switch, timer memberi tahu kapan membuka dan menutup katup, dan
+menyebut suhu air baru kalau resep menggantinya. HP bergetar saat tahap berganti dan
+layarnya tetap menyala.
 
 ### Simpan yang berhasil
 
@@ -42,28 +56,36 @@ diulang dari jurnal.
 
 ### Belajar sambil menunggu
 
-Ada delapan artikel panduan di dalam aplikasi: dasar V60, mencari gilingan yang
-pas, air, kesegaran biji, teknik menuang, memperbaiki rasa asam atau pahit,
-kalibrasi TIMEMORE, dan metode 4:6. Tiap artikel mencantumkan sumbernya.
+Ada sebelas artikel panduan di dalam aplikasi: dasar pour over, mencari gilingan
+yang pas, air, kesegaran biji, teknik menuang, memperbaiki rasa asam atau pahit,
+kalibrasi grinder, metode 4:6, memilih dripper, memakai katup Switch, dan pour over
+es. Tiap artikel mencantumkan sumbernya.
 
 Aplikasinya tersedia dalam bahasa Indonesia dan Inggris, dengan tema terang dan
 gelap.
 
 ## Grinder
 
-Brewmate sudah mengenal dua grinder tangan, dan Anda bisa menambahkan grinder
-sendiri.
+Resep menyebut ukuran giling, misalnya sedang-halus, bukan angka. Pilih grinder Anda
+sekali, lalu tiap resep menunjukkan titik mulainya dengan angka yang dipakai grinder
+itu.
 
-| | TIMEMORE Chestnut S5 Pro | TIMEMORE Chestnut C5 Pro |
+| Yang Anda baca | Contoh | Rentang pour over |
 |---|---|---|
-| Klik per putaran | 90 | 48 |
-| Perubahan per klik | 0,015 mm | 0,031 mm |
-| Rentang pour-over dari pabrikan | 5.0 sampai 8.0 pada dial | tidak dirilis |
-| Setelan ditulis sebagai | putaran dial, misalnya `6.5` | klik dari nol, misalnya `20` |
+| klik dari nol | Comandante C40 | 18 sampai 35 klik |
+| angka pada dial | TIMEMORE S5 Pro | 5 sampai 8 pada dial |
+| putaran penuh | TIMEMORE C3 ESP Pro | 1,4 sampai 2,0 putaran |
 
-Satu klik di S5 Pro tidak sama dengan satu klik di C5 Pro, jadi Brewmate tidak
-pernah mengonversi setelan antargrinder. Yang disimpan adalah setelan yang cocok
-untuk tiap kopi di tiap grinder, bersama skor rasa terakhirnya.
+Katalognya berisi 47 model dari TIMEMORE, 1Zpresso, KINGrinder, Comandante, Kinu,
+Hario, Baratza, Fellow, Turin, Niche, Wilfa, Eureka, dan lainnya. Tiap rentang diberi
+tanda apakah berasal dari pabrikan atau dari hasil uji. Kalau tidak ada rentang yang
+bisa dipercaya, aplikasi mengatakannya dan tidak menebak. Grinder lain bisa
+ditambahkan sendiri.
+
+Satu klik di satu grinder tidak sama dengan satu klik di grinder lain, jadi Brewmate
+tidak pernah mengonversi setelan antarmodel. Setelah Anda menyimpan rentang sendiri,
+resep memakai rentang itu. Aplikasi juga menyimpan setelan yang cocok untuk tiap kopi,
+bersama skor rasa terakhirnya.
 
 ## Layar lainnya
 
@@ -83,7 +105,7 @@ untuk tiap kopi di tiap grinder, bersama skor rasa terakhirnya.
   </tr>
   <tr>
     <td width="33%"><img src="docs/guide.png" width="250" alt="Daftar artikel panduan seduh" /></td>
-    <td width="33%"><img src="docs/guide-article.png" width="250" alt="Artikel dasar V60" /></td>
+    <td width="33%"><img src="docs/guide-article.png" width="250" alt="Artikel dasar pour over" /></td>
     <td width="33%"><img src="docs/settings.png" width="250" alt="Pengaturan" /></td>
   </tr>
   <tr>
@@ -142,3 +164,6 @@ npm test
 
 Resep bawaan dan rentang gilingan adalah titik awal, bukan aturan. Ubah gilingan,
 ganti suhunya, dan percayai rasa di cangkir Anda.
+
+Nama tokoh, roaster, dan merek disebut sebagai kredit atas karya mereka. Tidak ada yang
+berafiliasi dengan Brewmate atau mendukungnya.

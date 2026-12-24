@@ -12,6 +12,7 @@ import { DataRow, SectionHeader } from '@/components/common/section';
 import { BottomSheet } from '@/components/common/sheet';
 import { AppText } from '@/components/common/text';
 import { EMPTY_RATINGS, getRatingCategories } from '@/constants/defaults';
+import { brewerName, grindSizeName } from '@/constants/brewers';
 import { Radius, Spacing } from '@/constants/theme';
 import { useBrewDraft } from '@/contexts/brew-draft-context';
 import { useDialog } from '@/contexts/dialog-context';
@@ -109,6 +110,9 @@ export default function SessionDetailScreen() {
       coffeeBeanId: session.coffeeBeanId,
       notes: '',
       labelColor: session.labelColor,
+      brewer: session.brewer,
+      grindSize: session.grindSize,
+      iceG: session.iceG,
       source: 'recipe',
     });
     router.push('/brewing/timer');
@@ -158,6 +162,8 @@ export default function SessionDetailScreen() {
       kind: step.kind,
       targetWaterG: step.targetWaterG,
       durationS: step.durationS,
+      valve: step.valve,
+      waterTempC: step.waterTempC,
     }))
   );
   const title = session.beanNameSnapshot ?? session.recipeNameSnapshot ?? t.journal.defaultSessionTitle;
@@ -289,6 +295,21 @@ export default function SessionDetailScreen() {
                 : (session.grinderNameSnapshot ?? t.common.notRecorded)
             }
           />
+          {session.brewer ? (
+            <DataRow
+              label={t.recipes.dripper}
+              value={brewerName(session.brewer, lang) ?? t.common.notRecorded}
+            />
+          ) : null}
+          {session.grindSize ? (
+            <DataRow
+              label={t.recipes.grindSize}
+              value={grindSizeName(session.grindSize, lang) ?? t.common.notRecorded}
+            />
+          ) : null}
+          {session.iceG != null ? (
+            <DataRow label={t.recipes.ice} tabular value={formatWeight(session.iceG, true)} />
+          ) : null}
           <DataRow label={t.journal.waterTemp} tabular value={formatTemperature(session.waterTempC)} />
           <DataRow
             label={t.journal.bloomWater}
@@ -303,7 +324,7 @@ export default function SessionDetailScreen() {
       {timeline.length > 0 ? (
         <View style={styles.section}>
           <SectionHeader title={t.journal.stageBreakdown} />
-          <StageList stages={timeline} label={label} />
+          <StageList stages={timeline} label={label} waterTempC={session.waterTempC} />
         </View>
       ) : null}
 

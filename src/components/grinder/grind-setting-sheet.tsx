@@ -12,6 +12,7 @@ import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import { saveGrindSetting } from '@/services/grinders';
 import type { BrewRecipeSummary, CoffeeBeanWithStats, GrinderProfile } from '@/types';
+import { formatRatio, formatWeight } from '@/utils/formatting';
 import { clicksForSetting, referenceRangeLabel, settingDetail, unitLabel } from '@/utils/grinder';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -109,7 +110,7 @@ function GrindSettingSheetBody({
       ? grinders.map((item) => ({
           label: item.name,
           value: item.id,
-          detail: t.brew.clicksPerRotation(item.clicksPerRotation),
+          detail: item.brand,
         }))
       : picker === 'bean'
         ? [
@@ -131,7 +132,7 @@ function GrindSettingSheetBody({
               ...recipes.map((item) => ({
                 label: item.name,
                 value: item.id,
-                detail: `${item.coffeeDoseG} g · 1:${item.ratio}`,
+                detail: `${formatWeight(item.coffeeDoseG, true)} · ${formatRatio(item.ratio)}`,
               })),
             ]
           : [];

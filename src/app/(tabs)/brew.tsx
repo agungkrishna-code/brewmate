@@ -12,6 +12,7 @@ import { Screen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { OptionSheet } from '@/components/common/sheet';
 import { AppText } from '@/components/common/text';
+import { grindSizeName } from '@/constants/brewers';
 import { Spacing } from '@/constants/theme';
 import { useBrewDraft } from '@/contexts/brew-draft-context';
 import { useDialog } from '@/contexts/dialog-context';
@@ -31,9 +32,11 @@ import {
 } from '@/utils/formatting';
 import {
   clicksForSetting,
+  grinderSpecs,
   referenceRangeLabel,
   referenceStatus,
   settingDetail,
+  startingRangeLabel,
   unitLabel,
 } from '@/utils/grinder';
 import { validateRecipe } from '@/utils/validation';
@@ -59,13 +62,14 @@ export default function BrewScreen() {
   const [grindSetting, setGrindSetting] = useState<number | null>(null);
   const [grinderSheetOpen, setGrinderSheetOpen] = useState(false);
 
-  const grinderId = useMemo(() => {
-    if (selectedGrinderId) return selectedGrinderId;
-    const preferred = grinders.find((item) => item.id === preferences.lastGrinderId);
-    return (preferred ?? grinders[0])?.id ?? null;
-  }, [grinders, preferences.lastGrinderId, selectedGrinderId]);
-
-  const grinder = grinders.find((item) => item.id === grinderId) ?? null;
+  // Looked up in the list, so a grinder deleted meanwhile is never brewed with.
+  const grinder =
+    grinders.find((item) => item.id === selectedGrinderId) ??
+    grinders.find((item) => item.id === preferences.lastGrinderId) ??
+    grinders[0] ??
+    null;
+  const grinderId = grinder?.id ?? null;
+  const noGrinders = data != null && grinders.length === 0;
   const label = useLabel(0);
   const pourCount = plan.pours.length;
   const rangeState = grinder ? referenceStatus(grinder, grindSetting) : 'none';
@@ -78,6 +82,8 @@ export default function BrewScreen() {
           ? t.brew.coarserThanRange
           : null;
   const publishedRef = grinder ? referenceRangeLabel(grinder, lang) : null;
+  const startingAt = grinder ? startingRangeLabel(grinder, plan.grindSize, lang) : null;
+  const clicks = grinder ? clicksForSetting(grinder, grindSetting) : null;
 
   const start = () => {
     // Number fields commit what was typed before the blur clamps it, so the plan
@@ -120,6 +126,9 @@ export default function BrewScreen() {
       coffeeBeanId: null,
       notes: '',
       labelColor: null,
+      brewer: plan.brewer,
+      grindSize: plan.grindSize,
+      iceG: plan.iceG,
       source: 'calculator',
     });
     router.push('/brewing/timer');
@@ -137,6 +146,9 @@ export default function BrewScreen() {
       grinderProfileId: grinderId,
       grindSetting,
       notes: '',
+      brewer: plan.brewer,
+      grindSize: plan.grindSize,
+      iceG: plan.iceG,
       steps: plan.steps,
     };
     router.push(`/recipes/new?prefill=${encodeURIComponent(JSON.stringify(prefill))}`);
@@ -235,57 +247,62 @@ export default function BrewScreen() {
         <SectionHeader title={t.brew.grinderSection} subtitle={t.brew.grinderSectionSub} />
         <SelectField
           label={t.brew.grinderModel}
-          value={grinder?.name ?? t.brew.chooseGrinder}
+          value={grinder?.name ?? (noGrinders ? t.brew.addGrinder : t.brew.chooseGrinder)}
           icon="disc"
-          onPress={() => setGrinderSheetOpen(true)}
+          hint={grinder ? undefined : t.brew.pickGrinderHint}
+          onPress={() => (noGrinders ? router.push('/grinders/new') : setGrinderSheetOpen(true))}
         />
-        <View style={styles.grinderSpacer} />
-        <NumberField
-          label={t.brew.grindSetting}
-          value={grindSetting}
-          onChange={setGrindSetting}
-          suffix={grinder ? unitLabel(grinder, grindSetting, lang) : undefined}
-          step={0.5}
-          decimals={2}
-          stepper
-          allowEmpty
-          placeholder={t.brew.grindPlaceholder}
-          hint={
-            grinder
-              ? [
+        {grinder ? (
+          <>
+            <View style={styles.grinderSpacer} />
+            <NumberField
+              label={t.brew.grindSetting}
+              value={grindSetting}
+              onChange={setGrindSetting}
+              suffix={unitLabel(grinder, grindSetting, lang)}
+              step={0.5}
+              decimals={2}
+              stepper
+              allowEmpty
+              placeholder={t.brew.grindPlaceholder}
+              hint={
+                [
                   grindSetting != null ? settingDetail(grinder, grindSetting, lang) : null,
-                  publishedRef
-                    ? t.brew.publishedReference(publishedRef)
-                    : t.brew.noPublishedReference,
+                  startingAt
+                    ? t.brew.startingHint(grindSizeName(plan.grindSize, lang) ?? '', startingAt)
+                    : publishedRef
+                      ? t.brew.publishedReference(publishedRef)
+                      : t.brew.noPublishedReference,
                 ]
                   .filter(Boolean)
                   .join(' · ')
-              : t.brew.pickGrinderHint
-          }
-        />
-        {grinder && grindSetting != null ? (
-          <View style={styles.grindMetaRow}>
-            <AppText variant="caption" tone="muted" tabular style={styles.flex}>
-              {[
-                t.brew.clicksOnGrinder(clicksForSetting(grinder, grindSetting), grinder.name),
-                rangeStatusText,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.brew.clearGrindA11y}
-              hitSlop={8}
-              onPress={() => setGrindSetting(null)}
-              onPressIn={() => haptics.fire('light')}
-              style={({ pressed }) => [styles.clearButton, { opacity: pressed ? 0.6 : 1 }]}>
-              <AppIcon name="x-circle" size={14} color={theme.accent} />
-              <AppText variant="caption" tone="accent">
-                {t.common.clear}
-              </AppText>
-            </Pressable>
-          </View>
+              }
+            />
+            {grindSetting != null ? (
+              <View style={styles.grindMetaRow}>
+                <AppText variant="caption" tone="muted" tabular style={styles.flex}>
+                  {[
+                    clicks != null ? t.brew.clicksOnGrinder(clicks, grinder.name) : null,
+                    rangeStatusText,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.brew.clearGrindA11y}
+                  hitSlop={8}
+                  onPress={() => setGrindSetting(null)}
+                  onPressIn={() => haptics.fire('light')}
+                  style={({ pressed }) => [styles.clearButton, { opacity: pressed ? 0.6 : 1 }]}>
+                  <AppIcon name="x-circle" size={14} color={theme.accent} />
+                  <AppText variant="caption" tone="accent">
+                    {t.common.clear}
+                  </AppText>
+                </Pressable>
+              </View>
+            ) : null}
+          </>
         ) : null}
       </View>
 
@@ -304,7 +321,7 @@ export default function BrewScreen() {
         options={grinders.map((item) => ({
           label: item.name,
           value: item.id,
-          detail: `${item.brand} · ${t.brew.clicksPerRotation(item.clicksPerRotation)}`,
+          detail: [item.brand, grinderSpecs(item, lang)].filter(Boolean).join(' · '),
         }))}
         selected={grinderId}
         onSelect={(value) => {

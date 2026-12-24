@@ -28,15 +28,14 @@ import {
   sum,
   totalWaterFor,
 } from '@/utils/calculations';
-import { clicksForSetting, macroStepsFor, referenceStatus } from '@/utils/grinder';
 import { formatDuration, formatRatio, formatRoastDate, formatStopwatch, formatWeight, greeting } from '@/utils/formatting';
 import { validateBean, validateGrinder, validateRecipe } from '@/utils/validation';
-import { EMPTY_GRINDER_DRAFT, STARTER_RECIPES, localizeStarterRecipe } from '@/constants/defaults';
+import { EMPTY_GRINDER_DRAFT, localizeStarterRecipe } from '@/constants/defaults';
+import { STARTER_RECIPES } from '@/constants/starter-recipes';
 import { LABEL_COLORS, labelColorAt, labelColorForId, nextLabelColor } from '@/constants/label-colors';
 import { Themes } from '@/constants/theme';
 import { GUIDE_ARTICLES, getGuideArticles } from '@/constants/guide';
 import { resolveLanguage } from '@/i18n';
-import { BUILTIN_GRINDERS } from '@/database/seed';
 import type { CoffeeBeanDraft, PourStep } from '@/types';
 
 test('total water and bloom follow the dose', () => {
@@ -202,29 +201,6 @@ test('starter recipes are internally consistent and clearly flagged', () => {
   }
 });
 
-test('S5 Pro and C5 Pro clicks are not interchangeable', () => {
-  const s5 = BUILTIN_GRINDERS.find((grinder) => grinder.model === 'timemore-s5-pro');
-  const c5 = BUILTIN_GRINDERS.find((grinder) => grinder.model === 'timemore-c5-pro');
-  if (!s5 || !c5) throw new Error('Both built-in grinders must exist');
-
-  // 6.5 dial rotations on the S5 Pro is 585 clicks.
-  assert.equal(clicksForSetting(s5, 6.5), 585);
-  // 6.5 clicks on the C5 Pro is 6.5 clicks — never 585.
-  assert.equal(clicksForSetting(c5, 6.5), 7);
-  assert.notEqual(clicksForSetting(s5, 6.5), clicksForSetting(c5, 6.5));
-
-  // 20 clicks on the C5 Pro is under half a rotation (48 per rotation).
-  assert.equal(macroStepsFor(c5, 20), 6.7);
-  assert.equal(s5.referenceMin, 5.0);
-  assert.equal(s5.referenceMax, 8.0);
-  assert.equal(c5.referenceMin, null);
-
-  assert.equal(referenceStatus(s5, 6.5), 'inside');
-  assert.equal(referenceStatus(s5, 4), 'below');
-  assert.equal(referenceStatus(s5, 9), 'above');
-  assert.equal(referenceStatus(c5, 20), 'unknown');
-});
-
 test('recipe validation catches impossible input', () => {
   const steps: PourStep[] = [
     { stepOrder: 0, label: 'Bloom', kind: 'bloom', targetWaterG: 45, durationS: 45 },
@@ -339,7 +315,7 @@ test('guide articles have unique routes, content and sources', () => {
     }
   }
 
-  assert.equal(GUIDE_ARTICLES.length, 8);
+  assert.equal(GUIDE_ARTICLES.length, 11);
 });
 
 test('Indonesian translations cover all guide articles, formatting and labels', () => {
@@ -430,7 +406,6 @@ test('new recipes and coffees get the least used label colour', () => {
   assert.equal(labelColorAt(1.5), null);
   assert.equal(labelColorAt(2)?.key, 'teal');
   assert.equal(labelColorForId('grinder-x'), labelColorForId('grinder-x'));
-  assert.notEqual(labelColorForId(BUILTIN_GRINDERS[0].id), labelColorForId(BUILTIN_GRINDERS[1].id));
 });
 
 function contrast(a: string, b: string): number {

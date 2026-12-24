@@ -71,6 +71,7 @@ function AppShell() {
             <Stack.Screen name="recipes/edit" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="beans/new" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="grinders/new" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="grinders/custom" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
         </BrewDraftProvider>
       </DialogProvider>

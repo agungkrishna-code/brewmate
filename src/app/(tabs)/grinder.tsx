@@ -81,6 +81,17 @@ export default function GrinderScreen() {
         </View>
       ) : loading && !data ? (
         <LoadingState label={t.grinder.loading} />
+      ) : grinders.length === 0 ? (
+        <View style={styles.section}>
+          <EmptyState
+            icon="disc"
+            title={t.grinder.emptyTitle}
+            description={t.grinder.emptyDesc}
+            actionLabel={t.grinder.chooseFromList}
+            actionVariant="accent"
+            onAction={() => router.push('/grinders/new')}
+          />
+        </View>
       ) : (
         <>
           <View style={styles.cards}>

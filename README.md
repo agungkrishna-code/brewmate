@@ -8,12 +8,12 @@
   <a href="README.id.md">Bahasa Indonesia</a>
 </p>
 
-Brewmate is a Hario V60 companion for Android. It works out your water, times
-every pour and remembers how the cup tasted. Everything stays on your phone, so
+Brewmate is a pour-over companion for Android, for any dripper and any grinder. It
+works out your water, times every pour and remembers how the cup tasted. Everything stays on your phone, so
 it works in airplane mode and needs no account.
 
 <p align="center">
-  <img src="docs/home.png" width="32%" alt="Home screen with the last used recipe on a yellow card and a Start brewing button" />
+  <img src="docs/home.png" width="32%" alt="Home screen with the last used recipe on a coloured card and a Start brewing button" />
   <img src="docs/timer.png" width="32%" alt="Brewing timer in the second stage, showing Pour to 120 g, the time elapsed and the time to the next pour" />
   <img src="docs/recipes.png" width="32%" alt="Recipe library, each recipe on its own coloured card with its pour profile" />
 </p>
@@ -24,14 +24,27 @@ it works in airplane mode and needs no account.
 
 Set the dose, ratio, temperature, bloom and up to six pours. Change one pour and
 another takes up the difference, so the stages always add up to the total water,
-to 0.1 g. Save the result as a recipe, or begin with one of the three starter recipes.
+to 0.1 g. Pick a dripper, a grind size and, for iced coffee, the ice. Save the
+result as a recipe of your own.
+
+### Start from a recipe that works
+
+32 recipes are built in: 21 from champions, roasters and brewers for the V60,
+Origami, Orea, Kalita Wave, Chemex, Hario Switch and Solo Dripper, 3 iced ones,
+5 for a kind of coffee (dark, light, natural and honey, anaerobic, decaf) and 3
+simple starters. Tetsu Kasuya, James Hoffmann, Scott Rao, Matt Winton, Lance
+Hedrick, Carlos Medina, Martin Wölfl and George Peng are among the names. Each
+credited recipe shows its author and source, and its notes say which values
+Brewmate had to fill in. The [full list with links](docs/recipe-sources.md) is in
+the docs.
 
 ### Follow the pour
 
 The timer fills the screen with the recipe's colour. The largest number is the
 weight to pour to on your scale, and below it are the pour profile, the time
-left and what comes next. The phone vibrates when a stage changes, and the
-screen stays awake.
+left and what comes next. For a Switch it says when to open and close the valve,
+and it names a new water temperature when a recipe changes it. The phone vibrates
+when a stage changes, and the screen stays awake.
 
 ### Keep what worked
 
@@ -42,26 +55,33 @@ journal.
 
 ### Learn while you wait
 
-Eight guide articles are built in. They cover V60 basics, dialling in the grind,
-water, fresh beans, pouring, fixing a sour or bitter cup, calibrating a TIMEMORE
-and the 4:6 method. Each one lists its sources.
+Eleven guide articles are built in. They cover pour-over basics, dialling in the
+grind, water, fresh beans, pouring, fixing a sour or bitter cup, calibrating a
+grinder, the 4:6 method, choosing a dripper, using the Switch valve and iced
+pour-over. Each one lists its sources.
 
 The app is in English and Indonesian, with light and dark themes.
 
 ## Grinders
 
-Brewmate knows two hand grinders out of the box, and you can add your own.
+Recipes name a grind size, such as medium-fine, instead of a number. Pick your
+grinder once and every recipe shows where to start on it, in the numbers that
+grinder uses.
 
-| | TIMEMORE Chestnut S5 Pro | TIMEMORE Chestnut C5 Pro |
+| You read | For example | Pour-over range |
 |---|---|---|
-| Clicks per rotation | 90 | 48 |
-| Adjustment per click | 0.015 mm | 0.031 mm |
-| Manufacturer's pour-over range | 5.0 to 8.0 on the dial | not published |
-| You enter a setting as | dial rotations, such as `6.5` | clicks from zero, such as `20` |
+| clicks from zero | Comandante C40 | 18 to 35 clicks |
+| the number on the dial | TIMEMORE S5 Pro | 5 to 8 on the dial |
+| full rotations | TIMEMORE C3 ESP Pro | 1.4 to 2.0 rotations |
 
-One click on an S5 Pro is not one click on a C5 Pro, so Brewmate never converts a
-setting between grinders. It keeps the setting that worked for each coffee on
-each grinder, next to its latest tasting score.
+The catalogue holds 47 models from TIMEMORE, 1Zpresso, KINGrinder, Comandante,
+Kinu, Hario, Baratza, Fellow, Turin, Niche, Wilfa, Eureka and others. Each range is
+marked as the maker's or as tested by a reviewer. Where no trustworthy range was
+found, the app says so instead of guessing. You can add any other grinder by hand.
+
+One click on one grinder is not one click on another, so Brewmate never converts a
+setting between models. Once you save your own range, recipes use that. The app
+also keeps the setting that worked for each coffee, next to its latest score.
 
 ## More screens
 
@@ -81,7 +101,7 @@ each grinder, next to its latest tasting score.
   </tr>
   <tr>
     <td width="33%"><img src="docs/guide.png" width="250" alt="List of brew guide articles" /></td>
-    <td width="33%"><img src="docs/guide-article.png" width="250" alt="The V60 basics article" /></td>
+    <td width="33%"><img src="docs/guide-article.png" width="250" alt="The pour-over basics article" /></td>
     <td width="33%"><img src="docs/settings.png" width="250" alt="Settings" /></td>
   </tr>
   <tr>
@@ -135,5 +155,8 @@ npm test
 [MIT](LICENSE). The Archivo typeface is under the
 [SIL Open Font License](assets/fonts/OFL.txt).
 
-The starter recipes and grinder ranges are places to begin, not rules. Adjust the
+The built-in recipes and grinder ranges are places to begin, not rules. Adjust the
 grind, change the temperature and trust the cup.
+
+People, roasters and brands are named to credit their work. None of them is
+affiliated with Brewmate or endorses it.

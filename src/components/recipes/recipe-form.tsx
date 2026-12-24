@@ -10,7 +10,8 @@ import { Screen } from '@/components/common/screen';
 import { SectionHeader } from '@/components/common/section';
 import { OptionSheet } from '@/components/common/sheet';
 import { AppText } from '@/components/common/text';
-import { getDisclaimers } from '@/constants/defaults';
+import { grindSizeName } from '@/constants/brewers';
+import { getDisclaimers, localizeStarterRecipe } from '@/constants/defaults';
 import { Radius, Spacing } from '@/constants/theme';
 import { useDatabase, useQuery } from '@/hooks/use-database';
 import { useBrewPlan } from '@/hooks/use-brew-plan';
@@ -21,15 +22,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { buildTimeline } from '@/services/brewing/timeline';
 import { createRecipe, updateRecipe } from '@/services/recipes';
 import { listGrinders } from '@/services/grinders';
-import type { BrewRecipe, PourStep, RecipeDraft } from '@/types';
+import type { BrewRecipe, BrewSetup, PourStep, RecipeDraft } from '@/types';
 import { formatDuration } from '@/utils/formatting';
-import { referenceRangeLabel, unitLabel } from '@/utils/grinder';
+import { grinderSpecs, referenceRangeLabel, startingRangeLabel, unitLabel } from '@/utils/grinder';
 import { validateRecipe, type RecipeErrorKey, type ValidationErrors } from '@/utils/validation';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-export interface RecipePrefill {
+export interface RecipePrefill extends BrewSetup {
   name?: string;
   description?: string;
   coffeeDoseG: number;
@@ -66,6 +67,11 @@ function seedFromPrefill(prefill: RecipePrefill): BrewRecipe {
     notes: prefill.notes ?? null,
     isFavorite: false,
     isStarter: false,
+    author: null,
+    source: null,
+    brewer: prefill.brewer,
+    grindSize: prefill.grindSize,
+    iceG: prefill.iceG,
     labelColor: null,
     createdAt: '',
     updatedAt: '',
@@ -91,10 +97,10 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
   const grinderList = grinders ?? [];
 
   const [name, setName] = useState(initialRecipe?.name ?? prefill?.name ?? '');
-  const [description, setDescription] = useState(
-    initialRecipe?.description ?? prefill?.description ?? ''
-  );
-  const [notes, setNotes] = useState(initialRecipe?.notes ?? prefill?.notes ?? '');
+  // Starter texts are stored in English and shown in the app's language.
+  const [shown] = useState(() => (initialRecipe ? localizeStarterRecipe(initialRecipe, lang) : null));
+  const [description, setDescription] = useState(shown?.description ?? prefill?.description ?? '');
+  const [notes, setNotes] = useState(shown?.notes ?? prefill?.notes ?? '');
   const [isFavorite, setIsFavorite] = useState(initialRecipe?.isFavorite ?? false);
   const [labelColor, setLabelColor] = useState<number | null>(initialRecipe?.labelColor ?? null);
   const label = useLabel(labelColor);
@@ -111,6 +117,7 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
 
   const grinder = grinderList.find((item) => item.id === grinderId) ?? null;
   const isEditing = Boolean(initialRecipe);
+  const startingAt = grinder ? startingRangeLabel(grinder, plan.grindSize, lang) : null;
 
   const save = async () => {
     const nextErrors = validateRecipe(
@@ -135,7 +142,9 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
 
     const draft: RecipeDraft = {
       name: name.trim(),
-      description,
+      // An untouched starter text goes back in English, so it still follows the language.
+      description:
+        shown && description === shown.description ? (initialRecipe?.description ?? '') : description,
       coffeeDoseG: plan.doseG,
       ratio: plan.ratio,
       waterTempC: plan.tempC,
@@ -143,8 +152,13 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
       bloomDurationS: plan.bloomDurationS,
       grinderProfileId: grinderId,
       grindSetting,
-      notes,
+      notes: shown && notes === shown.notes ? (initialRecipe?.notes ?? '') : notes,
       isFavorite,
+      author: initialRecipe?.author ?? null,
+      source: initialRecipe?.source ?? null,
+      brewer: plan.brewer,
+      grindSize: plan.grindSize,
+      iceG: plan.iceG,
       labelColor,
       steps: plan.steps,
     };
@@ -277,7 +291,13 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
           stepper
           allowEmpty
           placeholder={t.recipeForm.grindPlaceholder}
-          hint={grinder ? referenceRangeLabel(grinder, lang) ?? undefined : undefined}
+          hint={
+            grinder
+              ? startingAt
+                ? t.brew.startingHint(grindSizeName(plan.grindSize, lang) ?? '', startingAt)
+                : (referenceRangeLabel(grinder, lang) ?? undefined)
+              : undefined
+          }
         />
         {grinder ? (
           <Button
@@ -329,7 +349,7 @@ export function RecipeForm({ initialRecipe, prefill }: RecipeFormProps) {
           ...grinderList.map((item) => ({
             label: item.name,
             value: item.id,
-            detail: t.recipeForm.clicksAndMicrons(item.clicksPerRotation, item.micronsPerClick),
+            detail: [item.brand, grinderSpecs(item, lang)].filter(Boolean).join(' · '),
           })),
         ]}
         selected={grinderId ?? 'none'}

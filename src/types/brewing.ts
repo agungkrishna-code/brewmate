@@ -1,6 +1,6 @@
 /** Brewing, timer, session and rating domain types. */
 
-import type { PourStep, StepKind } from './recipe';
+import type { BrewSetup, PourStep, StepKind, ValveState } from './recipe';
 
 export interface TimelineStage extends PourStep {
   /** Stage start measured from brew start, in seconds. */
@@ -26,7 +26,7 @@ export interface RatingCategory {
 }
 
 /** The in-memory plan handed from the calculator or a recipe to the timer. */
-export interface BrewDraft {
+export interface BrewDraft extends BrewSetup {
   recipeId: string | null;
   recipeName: string;
   coffeeDoseG: number;
@@ -44,7 +44,7 @@ export interface BrewDraft {
   source: 'recipe' | 'calculator';
 }
 
-export interface BrewSession {
+export interface BrewSession extends BrewSetup {
   id: string;
   brewedAt: string;
   coffeeBeanId: string | null;
@@ -72,6 +72,8 @@ export interface BrewSessionStep {
   kind: StepKind;
   targetWaterG: number;
   durationS: number;
+  valve: ValveState | null;
+  waterTempC: number | null;
 }
 
 export interface BrewSessionDetail extends BrewSession {
@@ -83,7 +85,7 @@ export interface BrewSessionDetail extends BrewSession {
   labelColor: number | null;
 }
 
-export interface BrewSessionDraft {
+export interface BrewSessionDraft extends BrewSetup {
   brewedAt: string;
   coffeeBeanId: string | null;
   recipeId: string | null;

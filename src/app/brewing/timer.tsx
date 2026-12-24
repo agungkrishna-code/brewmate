@@ -8,12 +8,13 @@ import { useHaptics } from '@/hooks/use-haptics';
 import { useLabel, type LabelTone } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
-import { buildTimeline, totalWaterOfSteps } from '@/services/brewing/timeline';
+import { buildTimeline, stageCue, totalWaterOfSteps } from '@/services/brewing/timeline';
 import { StatusBar } from 'expo-status-bar';
 import { listBeans } from '@/services/beans';
 import { listGrinders } from '@/services/grinders';
 import { createSession } from '@/services/journal';
 import type { BrewRatings, BrewDraft, RatingKey } from '@/types';
+import { grindSizeName } from '@/constants/brewers';
 import {
   EMPTY_RATINGS,
   getRatingCategories,
@@ -22,8 +23,8 @@ import {
   localizeRoastLevel,
   localizeStepLabel,
 } from '@/constants/defaults';
-import { formatDuration, formatStopwatch, formatWeight } from '@/utils/formatting';
-import { unitLabel, referenceRangeLabel } from '@/utils/grinder';
+import { formatDuration, formatStopwatch, formatTemperature, formatWeight } from '@/utils/formatting';
+import { grinderSpecs, referenceRangeLabel, startingRangeLabel, unitLabel } from '@/utils/grinder';
 import { AppIcon } from '@/components/common/icon';
 import { Button, IconButton } from '@/components/common/button';
 import { NumberField, SelectField, TextField } from '@/components/common/field';
@@ -111,7 +112,11 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [beanId, setBeanId] = useState<string | null>(draft.coffeeBeanId);
-  const [grinderId, setGrinderId] = useState<string | null>(draft.grinderProfileId);
+  // A recipe without a grinder is brewed on the last one used, as its page shows.
+  // The calculator has its own grinder field, so leaving that empty is a choice.
+  const [grinderId, setGrinderId] = useState<string | null>(
+    draft.grinderProfileId ?? (draft.recipeId ? preferences.lastGrinderId : null)
+  );
   const [grindSetting, setGrindSetting] = useState<number | null>(draft.grindSetting);
   const [ratings, setRatings] = useState<BrewRatings>(EMPTY_RATINGS);
   const [notes, setNotes] = useState('');
@@ -125,6 +130,8 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
   const beans = library?.beans ?? [];
   const grinders = library?.grinders ?? [];
   const grinder = grinders.find((item) => item.id === grinderId) ?? null;
+  // Null when the grinder was deleted since, which a foreign key would reject.
+  const savedGrinderId = grinder?.id ?? null;
   const bean = beans.find((item) => item.id === beanId) ?? null;
 
   useEffect(() => {
@@ -147,6 +154,18 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
   const instruction = activeStage
     ? stageInstructions[activeStage.kind]
     : t.timer.defaultInstruction;
+
+  // What the hands have to do beyond pouring: ice, valve and kettle.
+  const cue = stageCue(stages, timer.activeIndex, draft.waterTempC);
+  const cueText = [
+    draft.iceG && timer.activeIndex === 0 ? t.timer.addIce(formatWeight(draft.iceG, true)) : null,
+    cue.valve ? (cue.valve === 'open' ? t.timer.openValve : t.timer.closeValve) : null,
+    cue.waterTempC != null ? t.timer.useWaterAt(formatTemperature(cue.waterTempC)) : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const nextCue = stageCue(stages, timer.activeIndex + 1, draft.waterTempC);
+  const startingAt = grinder ? startingRangeLabel(grinder, draft.grindSize, lang) : null;
 
   const exit = useCallback(async () => {
     if (timer.status !== 'idle') {
@@ -181,7 +200,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
     return () => subscription.remove();
   }, [exit]);
 
-  const saveSession = useCallback(async () => {
+  const saveSession = async () => {
     setSaving(true);
     try {
       const id = await createSession(db, {
@@ -189,7 +208,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
         coffeeBeanId: beanId,
         recipeId: draft.recipeId,
         recipeNameFallback: draft.recipeName,
-        grinderProfileId: grinderId,
+        grinderProfileId: savedGrinderId,
         grindSetting,
         coffeeDoseG: draft.coffeeDoseG,
         ratio: draft.ratio,
@@ -201,9 +220,12 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
         notes,
         ratings,
         steps: draft.steps,
+        brewer: draft.brewer,
+        grindSize: draft.grindSize,
+        iceG: draft.iceG,
       });
-      if (grinderId) {
-        await setLastGrinderId(grinderId);
+      if (savedGrinderId) {
+        await setLastGrinderId(savedGrinderId);
       }
       // Success lands with the save, not with the tap that opened the sheet.
       haptics.success();
@@ -220,23 +242,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
     } finally {
       setSaving(false);
     }
-  }, [
-    beanId,
-    db,
-    dialog,
-    draft,
-    grinderId,
-    grindSetting,
-    haptics,
-    notes,
-    onLeave,
-    ratings,
-    setLastGrinderId,
-    t,
-    timer.elapsedS,
-    timer.totalDurationS,
-    totalWaterG,
-  ]);
+  };
 
   const setRating = (key: RatingKey, value: number) =>
     setRatings((current) => ({ ...current, [key]: value === 0 ? null : value }));
@@ -345,18 +351,30 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
         </View>
 
         <View style={styles.guidance}>
+          {!timer.isFinished && cueText ? (
+            <AppText variant="h3" color={label.text}>
+              {cueText}
+            </AppText>
+          ) : null}
           <AppText variant="body" color={label.text}>
             {timer.isFinished ? t.timer.finishedInstruction : instruction}
           </AppText>
           {!timer.isFinished && timer.nextStage ? (
             <AppText variant="small" color={label.muted} tabular>
               {t.timer.nextStage}:{' '}
-              {t.timer.nextStageDetail(
-                nextStageLabel,
-                timer.nextStage.addedWaterG > 0
-                  ? formatWeight(timer.nextStage.targetWaterG, true)
-                  : null
-              )}
+              {[
+                t.timer.nextStageDetail(
+                  nextStageLabel,
+                  timer.nextStage.addedWaterG > 0
+                    ? formatWeight(timer.nextStage.targetWaterG, true)
+                    : null
+                ),
+                nextCue.valve &&
+                  (nextCue.valve === 'open' ? t.timer.nextOpenValve : t.timer.nextCloseValve),
+                nextCue.waterTempC != null && formatTemperature(nextCue.waterTempC),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </AppText>
           ) : null}
         </View>
@@ -489,7 +507,13 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
               stepper
               allowEmpty
               placeholder={t.timer.grindPlaceholder}
-              hint={grinder ? referenceRangeLabel(grinder, lang) ?? undefined : undefined}
+              hint={
+                grinder
+                  ? startingAt
+                    ? t.brew.startingHint(grindSizeName(draft.grindSize, lang) ?? '', startingAt)
+                    : (referenceRangeLabel(grinder, lang) ?? undefined)
+                  : undefined
+              }
             />
             <View style={styles.ratingBlock}>
               {ratingCategories.map((category) => (
@@ -574,7 +598,7 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
                   <PickerOption
                     key={item.id}
                     label={item.name}
-                    detail={t.brew.clicksPerRotation(item.clicksPerRotation)}
+                    detail={[item.brand, grinderSpecs(item, lang)].filter(Boolean).join(' · ')}
                     selected={grinderId === item.id}
                     onPress={() => {
                       setGrinderId(item.id);
@@ -583,6 +607,11 @@ function BrewingTimer({ draft, onLeave }: { draft: BrewDraft; onLeave: () => voi
                     }}
                   />
                 ))}
+                {grinders.length === 0 ? (
+                  <AppText variant="small" tone="muted">
+                    {t.timer.noGrindersHint}
+                  </AppText>
+                ) : null}
               </>
             )}
           </View>

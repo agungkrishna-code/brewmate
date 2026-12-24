@@ -5,6 +5,7 @@ import type { BrewPlan } from '@/hooks/use-brew-plan';
 import { useTranslation } from '@/hooks/use-language';
 import { Chip, ChipRow } from '../common/chip';
 import { NumberField } from '../common/field';
+import { SetupInputs } from './setup-inputs';
 
 interface PlanInputsProps {
   plan: BrewPlan;
@@ -81,7 +82,6 @@ export function PlanInputs({ plan, errors }: PlanInputsProps) {
           }}
           suffix="°C"
           step={1}
-          decimals={0}
           min={60}
           max={100}
           stepper
@@ -100,6 +100,8 @@ export function PlanInputs({ plan, errors }: PlanInputsProps) {
           />
         ))}
       </ChipRow>
+
+      <SetupInputs plan={plan} />
     </View>
   );
 }

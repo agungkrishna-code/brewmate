@@ -8,9 +8,11 @@
 
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { addV3Columns } from './columns';
 import { addLabelColorColumns, assignMissingLabelColors } from './label-colors';
+import { normalizeLegacyGrinders } from './legacy-grinders';
 import { SCHEMA_V1 } from './schema';
-import { ensureBuiltinGrinders, seedStarterRecipes } from './seed';
+import { completeLegacyStarters, seedLegacyStarters, seedRecipeLibrary } from './seed';
 
 export interface Migration {
   version: number;
@@ -21,11 +23,10 @@ export interface Migration {
 export const MIGRATIONS: Migration[] = [
   {
     version: 1,
-    label: 'Initial schema, built-in grinders and starter recipes',
+    label: 'Initial schema and starter recipes',
     up: async (db) => {
       await db.execAsync(SCHEMA_V1);
-      await ensureBuiltinGrinders(db);
-      await seedStarterRecipes(db);
+      await seedLegacyStarters(db);
     },
   },
   {
@@ -33,6 +34,18 @@ export const MIGRATIONS: Migration[] = [
     label: 'Label colours for recipes and coffees',
     up: async (db) => {
       await addLabelColorColumns(db);
+      await assignMissingLabelColors(db);
+    },
+  },
+  {
+    version: 3,
+    label: 'Any dripper, any grinder and the recipe library',
+    up: async (db) => {
+      await addV3Columns(db);
+      await normalizeLegacyGrinders(db);
+      // Completed, not inserted again: a starter the user deleted stays deleted.
+      await completeLegacyStarters(db);
+      await seedRecipeLibrary(db);
       await assignMissingLabelColors(db);
     },
   },

@@ -7,19 +7,22 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-
 import { LabelHeader, Screen } from '@/components/common/screen';
 import { DataRow, SectionHeader } from '@/components/common/section';
 import { AppText } from '@/components/common/text';
+import { brewerName, grindSizeHint, grindSizeName } from '@/constants/brewers';
 import { getDisclaimers, localizeStarterRecipe } from '@/constants/defaults';
 import { Radius, Spacing } from '@/constants/theme';
 import { useBrewDraft } from '@/contexts/brew-draft-context';
 import { useDialog } from '@/contexts/dialog-context';
+import { useSettings } from '@/contexts/settings-context';
 import { useDatabase, useFocusedQuery } from '@/hooks/use-database';
 import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import { buildTimeline, brewDraftFromRecipe } from '@/services/brewing/timeline';
 import { deleteRecipe, duplicateRecipe, getRecipe, setRecipeFavorite } from '@/services/recipes';
-import { getGrinder } from '@/services/grinders';
+import { listGrinders } from '@/services/grinders';
+import { roundTo } from '@/utils/calculations';
 import { formatDuration, formatRatio, formatTemperature, formatWeight } from '@/utils/formatting';
-import { formatSetting, settingDetail } from '@/utils/grinder';
+import { formatSetting, settingDetail, startingRange, startingRangeLabel } from '@/utils/grinder';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -33,16 +36,20 @@ export default function RecipeDetailScreen() {
   const { beginBrew } = useBrewDraft();
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipeId = typeof id === 'string' ? id : '';
+  const { lastGrinderId } = useSettings().preferences;
 
   const { data, loading, error, reload } = useFocusedQuery(
     async (database) => {
       const recipe = recipeId ? await getRecipe(database, recipeId) : null;
-      const grinder = recipe?.grinderProfileId
-        ? await getGrinder(database, recipe.grinderProfileId)
-        : null;
-      return recipe ? { recipe, grinder } : null;
+      if (!recipe) return null;
+      const grinders = await listGrinders(database);
+      const grinder = grinders.find((item) => item.id === recipe.grinderProfileId) ?? null;
+      // The grinder to translate the grind size for: the recipe's, else the usual one.
+      const ownGrinder =
+        grinder ?? grinders.find((item) => item.id === lastGrinderId) ?? grinders[0] ?? null;
+      return { recipe, grinder, ownGrinder };
     },
-    recipeId
+    `${recipeId}:${lastGrinderId ?? ''}`
   );
 
   const label = useLabel(data?.recipe.labelColor);
@@ -121,7 +128,10 @@ export default function RecipeDetailScreen() {
   }
 
   const recipe = localizeStarterRecipe(data.recipe, lang);
-  const { grinder } = data;
+  const { grinder, ownGrinder } = data;
+  const start = ownGrinder ? startingRange(ownGrinder, recipe.grindSize) : null;
+  const clickMaths =
+    grinder && recipe.grindSetting != null ? settingDetail(grinder, recipe.grindSetting, lang) : '';
   const timeline = buildTimeline(recipe.steps);
   const totalWater = recipe.totalWaterG;
 
@@ -163,6 +173,11 @@ export default function RecipeDetailScreen() {
         <AppText variant="display" color={label.text} style={styles.title}>
           {recipe.name}
         </AppText>
+        {recipe.author ? (
+          <AppText variant="bodyStrong" color={label.text} style={styles.description}>
+            {t.recipes.byAuthor(recipe.author)}
+          </AppText>
+        ) : null}
         {recipe.description ? (
           <AppText variant="small" color={label.muted} style={styles.description}>
             {recipe.description}
@@ -181,7 +196,7 @@ export default function RecipeDetailScreen() {
             { label: t.common.dose, value: formatWeight(recipe.coffeeDoseG), unit: 'g' },
             { label: t.common.water, value: formatWeight(totalWater), unit: 'g' },
             { label: t.common.ratio, value: formatRatio(recipe.ratio) },
-            { label: t.common.temp, value: String(Math.round(recipe.waterTempC)), unit: '°C' },
+            { label: t.common.temp, value: String(roundTo(recipe.waterTempC, 1)), unit: '°C' },
           ]}
         />
       </LabelHeader>
@@ -192,36 +207,79 @@ export default function RecipeDetailScreen() {
           subtitle={t.recipes.scheduleSub(
             timeline.length,
             formatWeight(recipe.coffeeDoseG * recipe.bloomMultiplier, true),
-            recipe.bloomMultiplier
+            roundTo(recipe.bloomMultiplier, 1)
           )}
         />
-        <StageList stages={timeline} label={label} />
+        <StageList stages={timeline} label={label} waterTempC={recipe.waterTempC} />
       </View>
 
       <View style={styles.section}>
         <SectionHeader title={t.recipes.equipment} />
         <View style={[styles.detailCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <DataRow label={t.recipes.grinder} value={grinder?.name ?? t.common.notSet} emphasis={Boolean(grinder)} />
-          <DataRow
-            label={t.recipes.grindSetting}
-            tabular
-            value={
-              grinder && recipe.grindSetting != null
-                ? formatSetting(grinder, recipe.grindSetting, lang)
-                : t.common.notSet
-            }
-            emphasis={recipe.grindSetting != null}
-          />
-          {grinder && recipe.grindSetting != null ? (
+          {recipe.brewer ? (
+            <DataRow label={t.recipes.dripper} value={brewerName(recipe.brewer, lang)} emphasis />
+          ) : null}
+          {recipe.grindSize ? (
             <DataRow
-              label={t.recipes.clickMaths}
-              tabular
-              value={settingDetail(grinder, recipe.grindSetting, lang)}
+              label={t.recipes.grindSize}
+              value={`${grindSizeName(recipe.grindSize, lang)} · ${grindSizeHint(recipe.grindSize, lang)}`}
             />
           ) : null}
+          {recipe.grindSize && ownGrinder ? (
+            <DataRow
+              label={t.recipes.startAt(ownGrinder.name)}
+              tabular
+              value={
+                startingRangeLabel(ownGrinder, recipe.grindSize, lang) ??
+                t.recipes.noStartingPoint
+              }
+              emphasis={start != null}
+            />
+          ) : null}
+          {grinder ? <DataRow label={t.recipes.grinder} value={grinder.name} /> : null}
+          {grinder && recipe.grindSetting != null ? (
+            <DataRow
+              label={t.recipes.grindSetting}
+              tabular
+              value={formatSetting(grinder, recipe.grindSetting, lang)}
+              emphasis
+            />
+          ) : null}
+          {clickMaths ? (
+            <DataRow label={t.recipes.clickMaths} tabular value={clickMaths} />
+          ) : null}
+          {recipe.iceG != null ? (
+            <DataRow label={t.recipes.ice} tabular value={formatWeight(recipe.iceG, true)} />
+          ) : null}
           <DataRow label={t.recipes.waterTemp} tabular value={formatTemperature(recipe.waterTempC)} />
-          <DataRow label={t.recipes.targetBrewTime} tabular last value={formatDuration(recipe.targetTimeS)} />
+          <DataRow
+            label={t.recipes.targetBrewTime}
+            tabular
+            last={!recipe.source}
+            value={formatDuration(recipe.targetTimeS)}
+          />
+          {recipe.source ? (
+            <DataRow label={t.recipes.source} last value={recipe.source} />
+          ) : null}
         </View>
+        {start ? (
+          <AppText variant="caption" tone="muted" style={styles.startNote}>
+            {t.recipes.startFrom(start.source)}
+          </AppText>
+        ) : null}
+        {recipe.grindSize && !ownGrinder ? (
+          <View style={styles.addGrinder}>
+            <AppText variant="small" tone="muted">
+              {t.recipes.addGrinderDesc}
+            </AppText>
+            <Button
+              label={t.brew.addGrinder}
+              icon="disc"
+              variant="secondary"
+              onPress={() => router.push('/grinders/new')}
+            />
+          </View>
+        ) : null}
       </View>
 
       {recipe.notes ? (
@@ -278,6 +336,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.md,
   },
+  startNote: { marginTop: Spacing.sm },
+  addGrinder: { marginTop: Spacing.md, gap: Spacing.sm },
   notesCard: {
     borderRadius: Radius.md,
     borderWidth: 1,

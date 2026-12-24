@@ -2,11 +2,11 @@ import { Button, IconButton } from '@/components/common/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/empty-state';
 import { NumberField, TextField } from '@/components/common/field';
 import { StackScreen } from '@/components/common/screen';
-import { Badge, DataRow, SectionHeader } from '@/components/common/section';
+import { DataRow, SectionHeader } from '@/components/common/section';
 import { AppText } from '@/components/common/text';
 import { GrindSettingRow } from '@/components/grinder/grind-setting-row';
 import { GrindSettingSheet } from '@/components/grinder/grind-setting-sheet';
-import { getDisclaimers, localizeGrinderReferenceNote } from '@/constants/defaults';
+import { getDisclaimers } from '@/constants/defaults';
 import { Radius, Spacing } from '@/constants/theme';
 import { useDialog } from '@/contexts/dialog-context';
 import { useSettings } from '@/contexts/settings-context';
@@ -117,27 +117,59 @@ export default function GrinderDetailScreen() {
 
   const { grinder, settings, beans, recipes, grinders } = data;
   const published = referenceRangeLabel(grinder, lang);
-  const referenceNote = localizeGrinderReferenceNote(grinder, lang);
+  const referenceNote =
+    grinder.referenceNote ??
+    (published == null
+      ? t.grinder.noPublishedNote
+      : grinder.referenceSource === 'maker'
+        ? t.grinder.sourceMaker
+        : grinder.referenceSource === 'tested'
+          ? t.grinder.sourceTested
+          : t.grinder.sourceOwn);
 
   return (
     <StackScreen
       title={grinder.name}
-      subtitle={`${grinder.brand} · ${t.grinder.clicksPerRotationSub(grinder.clicksPerRotation)}`}
+      subtitle={grinder.brand}
       right={
-        grinder.isBuiltin ? (
-          <Badge label={t.grinder.builtInBadge} />
-        ) : (
+        <View style={styles.actions}>
+          <IconButton
+            icon="edit"
+            label={t.grinder.editA11y}
+            onPress={() => router.push(`/grinders/custom?id=${grinder.id}`)}
+          />
           <IconButton
             icon="trash"
             label={t.grinder.deleteGrinderA11y}
             onPress={confirmDeleteGrinder}
             // Heavy thud lands on the confirmed delete inside the dialog.
           />
-        )
+        </View>
       }>
       <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <DataRow label={t.grinder.adjustmentPerClick} tabular value={`${grinder.micronsPerClick} µm`} emphasis />
-        <DataRow label={t.grinder.clicksPerRotation} tabular value={String(grinder.clicksPerRotation)} emphasis />
+        {grinder.micronsPerClick > 0 ? (
+          <DataRow
+            label={t.grinder.adjustmentPerClick}
+            tabular
+            value={`${grinder.micronsPerClick} µm`}
+            emphasis
+          />
+        ) : null}
+        {grinder.clicksPerRotation > 0 ? (
+          <DataRow
+            label={t.grinder.clicksPerRotation}
+            tabular
+            value={String(grinder.clicksPerRotation)}
+            emphasis
+          />
+        ) : null}
+        {grinder.settingUnit === 'dial' && grinder.clicksPerNumber ? (
+          <DataRow
+            label={t.grinder.clicksPerNumber}
+            tabular
+            value={String(grinder.clicksPerNumber)}
+          />
+        ) : null}
         {grinder.macroStepsPerRotation ? (
           <DataRow
             label={t.grinder.macroStepsPerRotation}
@@ -151,7 +183,9 @@ export default function GrinderDetailScreen() {
           value={
             grinder.settingUnit === 'rotations'
               ? t.grinder.dialRotations
-              : t.grinder.clicksFromZero
+              : grinder.settingUnit === 'dial'
+                ? t.grinder.dialNumber
+                : t.grinder.clicksFromZero
           }
         />
       </View>
@@ -167,7 +201,7 @@ export default function GrinderDetailScreen() {
             {published ?? t.grinder.noPublishedRange}
           </AppText>
           <AppText variant="small" tone="muted" style={styles.noteText}>
-            {referenceNote ?? t.grinder.noPublishedNote}
+            {referenceNote}
           </AppText>
         </View>
       </View>
@@ -245,16 +279,7 @@ function CalibrationForm({
 
   const save = async () => {
     const draft: GrinderDraft = {
-      name: grinder.name,
-      brand: grinder.brand,
-      model: grinder.model,
-      clicksPerRotation: grinder.clicksPerRotation,
-      settingUnit: grinder.settingUnit,
-      micronsPerClick: grinder.micronsPerClick,
-      macroStepsPerRotation: grinder.macroStepsPerRotation,
-      referenceMin: grinder.referenceMin,
-      referenceMax: grinder.referenceMax,
-      referenceNote: grinder.referenceNote,
+      ...grinder,
       preferredMin,
       preferredMax,
       notes: notes.trim() || null,
@@ -354,6 +379,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.md,
   },
+  actions: { flexDirection: 'row', gap: Spacing.sm },
   section: { marginTop: Spacing.xxxl },
   note: {
     borderRadius: Radius.md,

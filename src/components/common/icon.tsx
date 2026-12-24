@@ -26,6 +26,7 @@ import {
   Home,
   Info,
   Layers,
+  Link as LinkIcon,
   Minus,
   NotebookPen,
   Pause,
@@ -36,11 +37,13 @@ import {
   RotateCcw,
   Save,
   Scale,
+  Search,
   Settings,
   Share2,
   SkipForward,
   SlidersHorizontal,
   Smartphone,
+  Snowflake,
   Star,
   Thermometer,
   Timer,
@@ -93,6 +96,7 @@ const ICON_MAP = {
   droplets: Droplets,
   thermometer: Thermometer,
   scale: Scale,
+  search: Search,
   clock: Clock,
   'alert-circle': AlertCircle,
   info: Info,
@@ -101,6 +105,8 @@ const ICON_MAP = {
   flame: Flame,
   layers: Layers,
   archive: Archive,
+  snowflake: Snowflake,
+  link: LinkIcon,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICON_MAP;

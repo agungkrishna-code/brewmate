@@ -6,6 +6,7 @@ import type {
   GrinderProfile,
   GrinderSettingUnit,
   GrindSettingDetail,
+  ReferenceSource,
 } from '@/types';
 import { createGrindSettingId, createGrinderId } from '@/utils/id';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -17,14 +18,15 @@ interface GrinderRow {
   model: GrinderModel;
   clicks_per_rotation: number;
   setting_unit: GrinderSettingUnit;
+  clicks_per_number: number | null;
   microns_per_click: number;
   macro_steps_per_rotation: number | null;
   reference_min: number | null;
   reference_max: number | null;
   reference_note: string | null;
+  reference_source: ReferenceSource | null;
   preferred_min: number | null;
   preferred_max: number | null;
-  is_builtin: number;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -38,14 +40,15 @@ function mapGrinder(row: GrinderRow): GrinderProfile {
     model: row.model,
     clicksPerRotation: row.clicks_per_rotation,
     settingUnit: row.setting_unit,
+    clicksPerNumber: row.clicks_per_number,
     micronsPerClick: row.microns_per_click,
     macroStepsPerRotation: row.macro_steps_per_rotation,
     referenceMin: row.reference_min,
     referenceMax: row.reference_max,
     referenceNote: row.reference_note,
+    referenceSource: row.reference_source,
     preferredMin: row.preferred_min,
     preferredMax: row.preferred_max,
-    isBuiltin: row.is_builtin === 1,
     notes: row.notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -53,15 +56,16 @@ function mapGrinder(row: GrinderRow): GrinderProfile {
 }
 
 const GRINDER_SELECT = `
-  SELECT id, name, brand, model, clicks_per_rotation, setting_unit, microns_per_click,
-         macro_steps_per_rotation, reference_min, reference_max, reference_note,
-         preferred_min, preferred_max, is_builtin, notes, created_at, updated_at
+  SELECT id, name, brand, model, clicks_per_rotation, setting_unit, clicks_per_number,
+         microns_per_click, macro_steps_per_rotation, reference_min, reference_max,
+         reference_note, reference_source, preferred_min, preferred_max, notes,
+         created_at, updated_at
   FROM grinder_profiles
 `;
 
 export async function listGrinders(db: SQLiteDatabase): Promise<GrinderProfile[]> {
   const rows = await db.getAllAsync<GrinderRow>(
-    `${GRINDER_SELECT} ORDER BY is_builtin DESC, name COLLATE NOCASE ASC`
+    `${GRINDER_SELECT} ORDER BY name COLLATE NOCASE ASC`
   );
   return rows.map(mapGrinder);
 }
@@ -74,6 +78,27 @@ export async function getGrinder(
   return row ? mapGrinder(row) : null;
 }
 
+/** Column values in the order shared by the INSERT and UPDATE statements. */
+function draftValues(draft: GrinderDraft): (string | number | null)[] {
+  return [
+    draft.name.trim(),
+    draft.brand.trim() || 'Custom',
+    draft.model,
+    draft.clicksPerRotation,
+    draft.settingUnit,
+    draft.micronsPerClick,
+    draft.macroStepsPerRotation,
+    draft.referenceMin,
+    draft.referenceMax,
+    draft.referenceNote?.trim() || null,
+    draft.preferredMin,
+    draft.preferredMax,
+    draft.notes?.trim() || null,
+    draft.clicksPerNumber,
+    draft.referenceSource,
+  ];
+}
+
 export async function createGrinder(db: SQLiteDatabase, draft: GrinderDraft): Promise<string> {
   const id = createGrinderId();
   const now = new Date().toISOString();
@@ -81,34 +106,14 @@ export async function createGrinder(db: SQLiteDatabase, draft: GrinderDraft): Pr
     `INSERT INTO grinder_profiles (
       id, name, brand, model, clicks_per_rotation, setting_unit, microns_per_click,
       macro_steps_per_rotation, reference_min, reference_max, reference_note,
-      preferred_min, preferred_max, is_builtin, notes, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
-    [
-      id,
-      draft.name.trim(),
-      draft.brand.trim() || 'Custom',
-      draft.model,
-      draft.clicksPerRotation,
-      draft.settingUnit,
-      draft.micronsPerClick,
-      draft.macroStepsPerRotation,
-      draft.referenceMin,
-      draft.referenceMax,
-      draft.referenceNote?.trim() || null,
-      draft.preferredMin,
-      draft.preferredMax,
-      draft.notes?.trim() || null,
-      now,
-      now,
-    ]
+      preferred_min, preferred_max, notes, clicks_per_number, reference_source,
+      is_builtin, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    [id, ...draftValues(draft), now, now]
   );
   return id;
 }
 
-/**
- * Updates a profile. Built-in grinders keep their published hardware constants
- * and reference range; only the user's own range and notes are editable.
- */
 export async function updateGrinder(
   db: SQLiteDatabase,
   id: string,
@@ -116,49 +121,18 @@ export async function updateGrinder(
 ): Promise<void> {
   const existing = await getGrinder(db, id);
   if (!existing) throw new Error('Grinder not found.');
-  const now = new Date().toISOString();
-
-  if (existing.isBuiltin) {
-    await db.runAsync(
-      `UPDATE grinder_profiles
-         SET preferred_min = ?, preferred_max = ?, notes = ?, updated_at = ?
-       WHERE id = ?`,
-      [draft.preferredMin, draft.preferredMax, draft.notes?.trim() || null, now, id]
-    );
-    return;
-  }
-
   await db.runAsync(
     `UPDATE grinder_profiles
        SET name = ?, brand = ?, model = ?, clicks_per_rotation = ?, setting_unit = ?,
            microns_per_click = ?, macro_steps_per_rotation = ?, reference_min = ?,
            reference_max = ?, reference_note = ?, preferred_min = ?, preferred_max = ?,
-           notes = ?, updated_at = ?
+           notes = ?, clicks_per_number = ?, reference_source = ?, updated_at = ?
      WHERE id = ?`,
-    [
-      draft.name.trim(),
-      draft.brand.trim() || 'Custom',
-      draft.model,
-      draft.clicksPerRotation,
-      draft.settingUnit,
-      draft.micronsPerClick,
-      draft.macroStepsPerRotation,
-      draft.referenceMin,
-      draft.referenceMax,
-      draft.referenceNote?.trim() || null,
-      draft.preferredMin,
-      draft.preferredMax,
-      draft.notes?.trim() || null,
-      now,
-      id,
-    ]
+    [...draftValues(draft), new Date().toISOString(), id]
   );
 }
 
 export async function deleteGrinder(db: SQLiteDatabase, id: string): Promise<void> {
-  const existing = await getGrinder(db, id);
-  if (!existing) return;
-  if (existing.isBuiltin) throw new Error('Built-in grinders cannot be deleted.');
   await db.runAsync('DELETE FROM grinder_profiles WHERE id = ?', [id]);
 }
 

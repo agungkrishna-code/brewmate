@@ -7,7 +7,10 @@ import type {
   BrewSessionStep,
   BrewStats,
   SessionFilter,
+  BrewerId,
+  GrindSize,
   StepKind,
+  ValveState,
 } from '@/types';
 import { RATING_AVG, RATING_COUNT, RATING_SUM } from '@/utils/sql';
 import { createId } from '@/utils/id';
@@ -31,6 +34,9 @@ interface SessionRow {
   bloom_water_g: number | null;
   total_time_s: number;
   notes: string | null;
+  brewer: BrewerId | null;
+  grind_size: GrindSize | null;
+  ice_g: number | null;
   created_at: string;
   acidity: number | null;
   sweetness: number | null;
@@ -50,6 +56,8 @@ interface SessionStepRow {
   kind: StepKind;
   target_water_g: number;
   duration_s: number;
+  valve: ValveState | null;
+  water_temp_c: number | null;
 }
 
 function ratingsFromRow(row: SessionRow): BrewRatings {
@@ -86,6 +94,9 @@ function mapSession(row: SessionRow): BrewSessionDetail {
     bloomWaterG: row.bloom_water_g,
     totalTimeS: row.total_time_s,
     notes: row.notes,
+    brewer: row.brewer,
+    grindSize: row.grind_size,
+    iceG: row.ice_g,
     createdAt: row.created_at,
     steps: [],
     ratings: hasAnyRating(ratings) ? ratings : null,
@@ -98,7 +109,8 @@ const SESSION_SELECT = `
   SELECT s.id, s.brewed_at, s.coffee_bean_id, s.bean_name_snapshot, s.recipe_id,
          s.recipe_name_snapshot, s.grinder_profile_id, s.grinder_name_snapshot,
          s.grind_setting, s.coffee_dose_g, s.ratio, s.water_temp_c, s.total_water_g,
-         s.bloom_water_g, s.total_time_s, s.notes, s.created_at,
+         s.bloom_water_g, s.total_time_s, s.notes, s.brewer, s.grind_size, s.ice_g,
+         s.created_at,
          r.acidity, r.sweetness, r.bitterness, r.body, r.clarity, r.aftertaste,
          ${RATING_AVG} AS average_rating,
          COALESCE(cb.label_color, br.label_color) AS label_color
@@ -151,6 +163,8 @@ export async function getSession(
     kind: step.kind,
     targetWaterG: step.target_water_g,
     durationS: step.duration_s,
+    valve: step.valve,
+    waterTempC: step.water_temp_c,
   }));
   return session;
 }
@@ -184,8 +198,9 @@ export async function createSession(
       `INSERT INTO brew_sessions (
         id, brewed_at, coffee_bean_id, bean_name_snapshot, recipe_id, recipe_name_snapshot,
         grinder_profile_id, grinder_name_snapshot, grind_setting, coffee_dose_g, ratio,
-        water_temp_c, total_water_g, bloom_water_g, total_time_s, notes, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        water_temp_c, total_water_g, bloom_water_g, total_time_s, notes,
+        brewer, grind_size, ice_g, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         draft.brewedAt,
@@ -203,6 +218,9 @@ export async function createSession(
         draft.bloomWaterG,
         Math.round(draft.totalTimeS),
         draft.notes.trim() || null,
+        draft.brewer,
+        draft.grindSize,
+        draft.iceG,
         now,
       ]
     );
@@ -210,8 +228,9 @@ export async function createSession(
     for (let index = 0; index < draft.steps.length; index += 1) {
       const step = draft.steps[index];
       await db.runAsync(
-        `INSERT INTO brew_session_steps (id, session_id, step_order, label, kind, target_water_g, duration_s)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO brew_session_steps (
+           id, session_id, step_order, label, kind, target_water_g, duration_s, valve, water_temp_c
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           createId('sstep-'),
           id,
@@ -220,6 +239,8 @@ export async function createSession(
           step.kind,
           step.targetWaterG,
           Math.round(step.durationS),
+          step.valve ?? null,
+          step.waterTempC ?? null,
         ]
       );
     }

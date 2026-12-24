@@ -5,29 +5,43 @@ import { GuideLink } from '@/components/common/guide-link';
 import { Screen } from '@/components/common/screen';
 import { AppText } from '@/components/common/text';
 import { RecipeCard } from '@/components/recipes/recipe-card';
+import { brewerName } from '@/constants/brewers';
 import { getDisclaimers } from '@/constants/defaults';
 import { Spacing } from '@/constants/theme';
 import { useFocusedQuery } from '@/hooks/use-database';
 import { useTranslation } from '@/hooks/use-language';
 import { listRecipeSummaries } from '@/services/recipes';
+import { filterRecipes, recipeFilters, type RecipeFilter } from '@/utils/recipe-filter';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-type Filter = 'all' | 'favorites' | 'starters';
-
 export default function RecipesScreen() {
   const { lang, t } = useTranslation();
   const disclaimers = getDisclaimers(lang);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<RecipeFilter>('all');
   const { data, loading, error, reload } = useFocusedQuery(async (db) => listRecipeSummaries(db));
   const recipes = useMemo(() => data ?? [], [data]);
 
-  const filtered = useMemo(() => {
-    if (filter === 'favorites') return recipes.filter((recipe) => recipe.isFavorite);
-    if (filter === 'starters') return recipes.filter((recipe) => recipe.isStarter);
-    return recipes;
-  }, [filter, recipes]);
+  const filters = useMemo(() => recipeFilters(recipes), [recipes]);
+  // A dripper's chip goes away with its last recipe; fall back to everything.
+  const active = filters.includes(filter) ? filter : 'all';
+  const filtered = useMemo(() => filterRecipes(recipes, active), [active, recipes]);
+
+  const filterLabel = (option: RecipeFilter): string => {
+    switch (option) {
+      case 'all':
+        return t.recipes.filterAll(recipes.length);
+      case 'favorites':
+        return t.recipes.filterFavourites;
+      case 'mine':
+        return t.recipes.filterMine;
+      case 'iced':
+        return t.recipes.filterIced;
+      default:
+        return brewerName(option, lang) ?? option;
+    }
+  };
 
   return (
     <Screen>
@@ -49,24 +63,18 @@ export default function RecipesScreen() {
       </View>
 
       <View style={styles.filters}>
-        <ChipRow>
-          <Chip
-            label={t.recipes.filterAll(recipes.length)}
-            selected={filter === 'all'}
-            onPress={() => setFilter('all')}
-          />
-          <Chip
-            label={t.recipes.filterFavourites}
-            icon="star"
-            selected={filter === 'favorites'}
-            onPress={() => setFilter('favorites')}
-          />
-          <Chip
-            label={t.recipes.filterStarters}
-            icon="compass"
-            selected={filter === 'starters'}
-            onPress={() => setFilter('starters')}
-          />
+        <ChipRow scrollable style={styles.filterRow}>
+          {filters.map((option) => (
+            <Chip
+              key={option}
+              label={filterLabel(option)}
+              icon={
+                option === 'favorites' ? 'star' : option === 'iced' ? 'snowflake' : undefined
+              }
+              selected={active === option}
+              onPress={() => setFilter(option)}
+            />
+          ))}
         </ChipRow>
       </View>
 
@@ -90,11 +98,13 @@ export default function RecipesScreen() {
         <View style={styles.stateBox}>
           <EmptyState
             icon="book-open"
-            title={filter === 'all' ? t.recipes.emptyAllTitle : t.recipes.emptyFilterTitle}
+            title={active === 'all' ? t.recipes.emptyAllTitle : t.recipes.emptyFilterTitle}
             description={
-              filter === 'favorites'
+              active === 'favorites'
                 ? t.recipes.emptyFavDesc
-                : t.recipes.emptyAllDesc
+                : active === 'mine'
+                  ? t.recipes.emptyMineDesc
+                  : t.recipes.emptyAllDesc
             }
             actionLabel={t.recipes.newRecipe}
             onAction={() => router.push('/recipes/new')}
@@ -124,7 +134,9 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.lg,
   },
   subtitle: { marginTop: Spacing.xs },
-  filters: { marginTop: Spacing.xl },
+  // Runs to the screen edges, so chips scroll out of view instead of being cut.
+  filters: { marginTop: Spacing.xl, marginHorizontal: -Spacing.lg },
+  filterRow: { paddingHorizontal: Spacing.lg },
   list: { gap: Spacing.sm, marginTop: Spacing.lg },
   stateBox: { marginTop: Spacing.lg },
   disclaimer: { marginTop: Spacing.lg },

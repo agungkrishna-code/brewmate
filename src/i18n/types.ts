@@ -104,9 +104,10 @@ export interface TranslationDict {
     guideSubtitle: string;
     guideA11y: string;
     grinderSheetSub: string;
-    clicksPerRotation: (clicks: number) => string;
     checkPlanTitle: string;
     calculatorBrewName: string;
+    startingHint: (size: string, range: string) => string;
+    addGrinder: string;
   };
   labelColor: {
     label: string;
@@ -118,6 +119,12 @@ export interface TranslationDict {
     ratio: string;
     totalWater: string;
     waterTemp: string;
+    dripper: string;
+    grindSize: string;
+    notSpecified: string;
+    overIce: string;
+    overIceDesc: string;
+    ice: string;
   };
   stageEditor: {
     bloom: string;
@@ -133,9 +140,17 @@ export interface TranslationDict {
     drawdownEnabled: string;
     drawdownDisabled: string;
     drawdownSwitchA11y: string;
+    valve: string;
+    valveOpen: string;
+    valveClosed: string;
+    stageTemps: string;
+    stageTempsDesc: string;
+    temp: string;
   };
   stageList: {
     added: (water: string | null, duration: string) => string;
+    valveOpen: string;
+    valveClosed: string;
   };
   timer: {
     emptyTitle: string;
@@ -191,6 +206,13 @@ export interface TranslationDict {
     noWaterInStage: string;
     elapsed: string;
     nextStageDetail: (label: string, water: string | null) => string;
+    openValve: string;
+    closeValve: string;
+    useWaterAt: (temperature: string) => string;
+    addIce: (ice: string) => string;
+    nextOpenValve: string;
+    nextCloseValve: string;
+    noGrindersHint: string;
   };
   recipes: {
     title: string;
@@ -199,7 +221,6 @@ export interface TranslationDict {
     newRecipe: string;
     filterAll: (count: number) => string;
     filterFavourites: string;
-    filterStarters: string;
     loading: string;
     emptyAllTitle: string;
     emptyFilterTitle: string;
@@ -234,6 +255,18 @@ export interface TranslationDict {
     deleteTitle: string;
     deleteMsg: (name: string) => string;
     copySuffix: string;
+    filterMine: string;
+    filterIced: string;
+    emptyMineDesc: string;
+    dripper: string;
+    grindSize: string;
+    ice: string;
+    source: string;
+    byAuthor: (author: string) => string;
+    startAt: (grinder: string) => string;
+    noStartingPoint: string;
+    startFrom: (source: 'maker' | 'tested' | 'yours' | null) => string;
+    addGrinderDesc: string;
   };
   recipeForm: {
     editTitle: string;
@@ -264,7 +297,6 @@ export interface TranslationDict {
     favouriteDesc: string;
     noGrinderOption: string;
     noGrinderOptionDetail: string;
-    clicksAndMicrons: (clicks: number, microns: number) => string;
     saveError: string;
   };
   beans: {
@@ -348,10 +380,8 @@ export interface TranslationDict {
     notFoundTitle: string;
     notFoundDesc: string;
     backToGrinders: string;
-    builtInBadge: string;
     deleteGrinderA11y: string;
     cardA11y: (name: string) => string;
-    cardSpecs: (clicks: number, mm: string, macro: number | null) => string;
     publishedRefLabel: string;
     workingRangeLabel: string;
     lastSavedLabel: string;
@@ -361,7 +391,6 @@ export interface TranslationDict {
     settingFallback: (val: number) => string;
     tastingSuffix: (rating: string) => string;
     deleteSettingA11y: string;
-    clicksPerRotationSub: (clicks: number) => string;
     adjustmentPerClick: string;
     clicksPerRotation: string;
     macroStepsPerRotation: string;
@@ -420,6 +449,31 @@ export interface TranslationDict {
     chooseGrinder: string;
     publishedPrefix: (range: string) => string;
     sheetNotesPlaceholder: string;
+    sourceMaker: string;
+    sourceTested: string;
+    sourceOwn: string;
+    makerShort: string;
+    testedShort: string;
+    dialNumber: string;
+    dialUnitShort: string;
+    dialExample: string;
+    dialDetail: string;
+    clicksPerNumber: string;
+    clicksPerNumberHint: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    noMatchTitle: string;
+    noMatchDesc: string;
+    otherTitle: string;
+    otherDesc: string;
+    customTitle: string;
+    customSubtitle: string;
+    editTitle: string;
+    editA11y: string;
+    unitLocked: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    chooseFromList: string;
   };
   journal: {
     title: string;

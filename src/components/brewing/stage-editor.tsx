@@ -1,10 +1,15 @@
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { hasValve } from '@/constants/brewers';
 import { MAX_POUR_STAGES } from '@/constants/defaults';
 import { FontFamily, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useTranslation } from '@/hooks/use-language';
 import { useTheme } from '@/hooks/use-theme';
 import type { BrewPlan } from '@/hooks/use-brew-plan';
+import type { ValveState } from '@/types';
+import { roundTo } from '@/utils/calculations';
+import { Chip, ChipRow } from '../common/chip';
+import { SwitchRow } from '../common/field';
 import { AppIcon } from '../common/icon';
 import { AppText } from '../common/text';
 
@@ -101,6 +106,30 @@ function MiniStepper({
   );
 }
 
+/** Valve position during one stage, for drippers that have one. */
+function ValveChips({ value, onChange }: { value: ValveState; onChange: (v: ValveState) => void }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.stepperBlock}>
+      <AppText variant="fieldLabel" tone="muted">
+        {t.stageEditor.valve}
+      </AppText>
+      <ChipRow>
+        <Chip
+          label={t.stageEditor.valveOpen}
+          selected={value === 'open'}
+          onPress={() => onChange('open')}
+        />
+        <Chip
+          label={t.stageEditor.valveClosed}
+          selected={value === 'closed'}
+          onPress={() => onChange('closed')}
+        />
+      </ChipRow>
+    </View>
+  );
+}
+
 interface StageEditorProps {
   plan: BrewPlan;
   /** Hides per-stage durations (used when the plan is generated automatically). */
@@ -112,6 +141,8 @@ export function StageEditor({ plan, compact }: StageEditorProps) {
   const haptics = useHaptics();
   const { lang, t } = useTranslation();
   const secSuffix = lang === 'id' ? 'dtk' : 's';
+  const valved = hasValve(plan.brewer);
+  const stageTemps = plan.pours.some((pour) => pour.waterTempC != null);
 
   return (
     <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -126,7 +157,7 @@ export function StageEditor({ plan, compact }: StageEditorProps) {
           <View style={styles.flex}>
             <AppText variant="bodyStrong">{t.stageEditor.bloom}</AppText>
             <AppText variant="caption" tone="muted" tabular>
-              {t.stageEditor.bloomMeta(plan.bloomWaterG, plan.bloomMultiplier)}
+              {t.stageEditor.bloomMeta(plan.bloomWaterG, roundTo(plan.bloomMultiplier, 1))}
             </AppText>
           </View>
         </View>
@@ -151,6 +182,9 @@ export function StageEditor({ plan, compact }: StageEditorProps) {
             suffix={secSuffix}
           />
         </View>
+        {valved ? (
+          <ValveChips value={plan.bloomValve ?? 'open'} onChange={plan.setBloomValve} />
+        ) : null}
       </View>
 
       {/* Pours */}
@@ -217,6 +251,27 @@ export function StageEditor({ plan, compact }: StageEditorProps) {
                 />
               </View>
             ) : null}
+            {valved || stageTemps ? (
+              <View style={styles.controls}>
+                {valved ? (
+                  <ValveChips
+                    value={pour.valve ?? 'closed'}
+                    onChange={(valve) => plan.setPourValve(index, valve)}
+                  />
+                ) : null}
+                {stageTemps ? (
+                  <MiniStepper
+                    label={t.stageEditor.temp}
+                    value={pour.waterTempC ?? plan.tempC}
+                    onChange={(celsius) => plan.setPourTemp(index, celsius)}
+                    decimals={1}
+                    min={60}
+                    max={100}
+                    suffix="°C"
+                  />
+                ) : null}
+              </View>
+            ) : null}
           </View>
         );
       })}
@@ -246,6 +301,15 @@ export function StageEditor({ plan, compact }: StageEditorProps) {
             : t.stageEditor.addPour}
         </AppText>
       </Pressable>
+
+      <View style={[styles.tempsRow, { borderBottomColor: theme.border }]}>
+        <SwitchRow
+          label={t.stageEditor.stageTemps}
+          description={t.stageEditor.stageTempsDesc}
+          value={stageTemps}
+          onValueChange={plan.setStageTemps}
+        />
+      </View>
 
       {/* Drawdown */}
       <View style={styles.drawdownRow}>
@@ -298,6 +362,10 @@ const styles = StyleSheet.create({
   stageRow: {
     padding: Spacing.md,
     gap: Spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  tempsRow: {
+    paddingHorizontal: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   drawdownRow: {

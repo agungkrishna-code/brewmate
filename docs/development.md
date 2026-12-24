@@ -72,7 +72,7 @@ font, or anything in `app.json`.
 ```bash
 npm run typecheck                   # tsc --noEmit
 npm run lint                        # eslint
-npm test                            # calculator, timeline, grinder, validation, guide
+npm test                            # calculator, timer, recipes, grinders, migrations, guide
 python scripts/verify-schema.py     # schema and service queries against real SQLite
 npx expo export --platform android  # proves the production bundle compiles
 ```

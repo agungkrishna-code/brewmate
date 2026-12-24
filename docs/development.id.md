@@ -72,7 +72,7 @@ atau isi `app.json`.
 ```bash
 npm run typecheck                   # tsc --noEmit
 npm run lint                        # eslint
-npm test                            # kalkulator, timeline, grinder, validasi, panduan
+npm test                            # kalkulator, timer, resep, grinder, migrasi, panduan
 python scripts/verify-schema.py     # skema dan query service di SQLite asli
 npx expo export --platform android  # memastikan bundle produksi bisa dibuat
 ```

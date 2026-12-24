@@ -4,19 +4,36 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTranslation } from '@/hooks/use-language';
 import type { LabelTone } from '@/hooks/use-label';
 import { useTheme } from '@/hooks/use-theme';
+import { stageCue } from '@/services/brewing/timeline';
 import type { TimelineStage } from '@/types';
-import { formatDuration, formatWeight } from '@/utils/formatting';
+import { formatDuration, formatTemperature, formatWeight } from '@/utils/formatting';
 import { AppText } from '../common/text';
 
 interface StageListProps {
   stages: TimelineStage[];
   label: LabelTone;
+  /** The brew's own temperature; stages that differ from it say so. */
+  waterTempC: number;
 }
 
 /** Pour schedule: when each stage starts and what the scale should read after it. */
-export function StageList({ stages, label }: StageListProps) {
+export function StageList({ stages, label, waterTempC }: StageListProps) {
   const theme = useTheme();
   const { lang, t } = useTranslation();
+
+  const detail = (stage: TimelineStage, index: number) => {
+    const cue = stageCue(stages, index, waterTempC);
+    return [
+      t.stageList.added(
+        stage.addedWaterG > 0 ? formatWeight(stage.addedWaterG, true) : null,
+        formatDuration(stage.durationS)
+      ),
+      cue.valve && (cue.valve === 'open' ? t.stageList.valveOpen : t.stageList.valveClosed),
+      cue.waterTempC != null && formatTemperature(cue.waterTempC),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
 
   return (
     <View style={[styles.list, { backgroundColor: theme.surface }]}>
@@ -40,10 +57,7 @@ export function StageList({ stages, label }: StageListProps) {
               {localizeStepLabel(stage.label, stage.kind, lang)}
             </AppText>
             <AppText variant="caption" tone="muted" tabular>
-              {t.stageList.added(
-                stage.addedWaterG > 0 ? formatWeight(stage.addedWaterG, true) : null,
-                formatDuration(stage.durationS)
-              )}
+              {detail(stage, index)}
             </AppText>
           </View>
           <AppText variant="metric">{formatWeight(stage.targetWaterG, true)}</AppText>
