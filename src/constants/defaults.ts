@@ -175,7 +175,7 @@ export function localizeStepLabel(label: string, kind: StepKind, lang: Language)
 export const MAX_POUR_STAGES = 6;
 
 export const APP_NAME = 'Brewmate';
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.5.0';
 
 export const DISCLAIMERS = {
   starterRecipes:

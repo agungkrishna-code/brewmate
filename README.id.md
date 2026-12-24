@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/agungkrishna-code/brewmate/releases/download/v1.4.0/Brewmate-1.4.0.apk">Unduh APK (v1.4.0)</a></strong>
+  <strong><a href="https://github.com/agungkrishna-code/brewmate/releases/download/v1.5.0/Brewmate-1.5.0.apk">Unduh APK (v1.5.0)</a></strong>
   · Android 7.0 ke atas · 102 MB<br />
   <a href="README.md">English</a>
 </p>
@@ -118,7 +118,7 @@ bersama skor rasa terakhirnya.
 
 ## Memasang dan memperbarui
 
-1. Unduh APK dari [rilis v1.4.0](https://github.com/agungkrishna-code/brewmate/releases/tag/v1.4.0) di HP Anda.
+1. Unduh APK dari [rilis v1.5.0](https://github.com/agungkrishna-code/brewmate/releases/tag/v1.5.0) di HP Anda.
 2. Buka berkasnya. Android mungkin meminta izin memasang aplikasi dari browser
    atau pengelola berkas.
 3. Untuk memperbarui, pasang APK baru di atas yang lama. Resep dan jurnal tetap

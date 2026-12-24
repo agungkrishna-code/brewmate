@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/agungkrishna-code/brewmate/releases/download/v1.4.0/Brewmate-1.4.0.apk">Download the APK (v1.4.0)</a></strong>
+  <strong><a href="https://github.com/agungkrishna-code/brewmate/releases/download/v1.5.0/Brewmate-1.5.0.apk">Download the APK (v1.5.0)</a></strong>
   · Android 7.0 or newer · 102 MB<br />
   <a href="README.id.md">Bahasa Indonesia</a>
 </p>
@@ -114,7 +114,7 @@ also keeps the setting that worked for each coffee, next to its latest score.
 
 ## Install and update
 
-1. Download the APK from the [v1.4.0 release](https://github.com/agungkrishna-code/brewmate/releases/tag/v1.4.0) on your phone.
+1. Download the APK from the [v1.5.0 release](https://github.com/agungkrishna-code/brewmate/releases/tag/v1.5.0) on your phone.
 2. Open the file. Android may ask you to allow installs from your browser or file
    manager.
 3. To update, install the new APK over the old one. Your recipes and journal stay.
