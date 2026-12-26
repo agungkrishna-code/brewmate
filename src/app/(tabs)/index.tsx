@@ -17,7 +17,7 @@ import { useBrewDraft } from '@/contexts/brew-draft-context';
 import { useFocusedQuery } from '@/hooks/use-database';
 import { useLabel } from '@/hooks/use-label';
 import { useTranslation } from '@/hooks/use-language';
-import { recentBeans } from '@/services/beans';
+import { listBeans, recentBeans } from '@/services/beans';
 import {
   brewDraftFromRecipe,
   buildTimeline,
@@ -37,14 +37,22 @@ export default function HomeScreen() {
   const { beginBrew } = useBrewDraft();
 
   const { data, loading, error, reload } = useFocusedQuery(async (db) => {
-    const [favorites, favouriteCount, beans, stats, lastRecipe] = await Promise.all([
+    const [favorites, favouriteCount, beans, allBeans, stats, lastRecipe] = await Promise.all([
       listFavoriteRecipes(db, 4),
       countFavoriteRecipes(db),
       recentBeans(db, 3),
+      listBeans(db),
       getBrewStats(db),
       getLastUsedRecipe(db),
     ]);
-    return { favorites, favouriteCount, beans, stats, lastRecipe };
+    return {
+      favorites,
+      favouriteCount,
+      beans,
+      hasCoffees: allBeans.length > 0,
+      stats,
+      lastRecipe,
+    };
   });
 
   const greetingText = useMemo(() => greeting(new Date(), lang), [lang]);
@@ -191,6 +199,15 @@ export default function HomeScreen() {
                   />
                 ))}
               </View>
+            ) : data?.hasCoffees ? (
+              <EmptyState
+                compact
+                icon="coffee"
+                title={t.home.noneBrewedTitle}
+                description={t.home.noneBrewedDesc}
+                actionLabel={t.home.startBrewing}
+                onAction={() => router.push('/brew')}
+              />
             ) : (
               <EmptyState
                 compact

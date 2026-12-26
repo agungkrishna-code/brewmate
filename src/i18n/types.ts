@@ -68,6 +68,8 @@ export interface TranslationDict {
     allCoffees: string;
     noCoffeesTitle: string;
     noCoffeesDesc: string;
+    noneBrewedTitle: string;
+    noneBrewedDesc: string;
     addBag: string;
     brewGuideTitle: string;
     brewGuideSubtitle: string;

@@ -63,6 +63,8 @@ export const id: TranslationDict = {
     allCoffees: 'Semua kopi',
     noCoffeesTitle: 'Belum ada kopi terdaftar',
     noCoffeesDesc: 'Catat asal, tanggal sangrai, dan setelan gilingannya.',
+    noneBrewedTitle: 'Belum ada yang diseduh',
+    noneBrewedDesc: 'Pilih kopi saat menyimpan seduhan, lalu kopinya muncul di sini.',
     addBag: 'Tambah kopi',
     brewGuideTitle: 'Panduan seduh',
     brewGuideSubtitle: 'Dripper, dial-in, air, rasa & biji kopi',

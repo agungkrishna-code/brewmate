@@ -63,6 +63,8 @@ export const en: TranslationDict = {
     allCoffees: 'All coffees',
     noCoffeesTitle: 'No coffees registered',
     noCoffeesDesc: 'Track origin, roast date, and dial-in notes.',
+    noneBrewedTitle: 'None brewed yet',
+    noneBrewedDesc: 'Pick a coffee when you save a brew and it shows up here.',
     addBag: 'Add bag',
     brewGuideTitle: 'Brew guide',
     brewGuideSubtitle: 'Drippers, dial-in, water, taste & beans',
