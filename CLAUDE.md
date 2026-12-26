@@ -17,6 +17,7 @@ npm test                             # all logic tests (node:test through tsx)
 npx tsx --test --test-name-pattern="timeline" tests/logic.test.ts   # a single test, by name
 python scripts/verify-schema.py      # schema, queries and cascades against real SQLite
 npx expo export --platform android   # proves the production bundle compiles
+node scripts/generate-assets.js      # redraws the logo files; brewmate-web's generate-icons.js draws the same mark
 ```
 
 Build an APK with the script rather than calling Gradle directly. It works around the old ninja bundled with the SDK's CMake (260-character path limit) and non-ASCII checkout paths, and it re-runs prebuild when the generated `android/` version differs from `app.json`:

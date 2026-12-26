@@ -82,7 +82,7 @@ function AppShell() {
 export default function RootLayout() {
   return (
     // Matches the splash background in app.json.
-    <Suspense fallback={<View style={{ flex: 1, backgroundColor: '#1A1715' }} />}>
+    <Suspense fallback={<View style={{ flex: 1, backgroundColor: '#16181A' }} />}>
       <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
         <SettingsProvider>
           <AppShell />
