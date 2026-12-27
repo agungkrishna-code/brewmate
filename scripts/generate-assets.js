@@ -92,9 +92,12 @@ const CUP = { left: 264, right: 656, top: 338, bottom: 692, corner: 92 };
 /** How full each block is, as a share of the cup's height. */
 const FILL = [0.27, 0.52, 0.78, 1];
 const BLOCK_CORNER = 14;
-const HANDLE = { x: 694, y: 486, radius: 74 };
-/** Middle of cup and handle together; it lands in the middle of the image. */
-const CENTER = { x: 520, y: 515 };
+const HANDLE = { x: 680, y: 486, radius: 68 };
+/**
+ * Lands in the middle of the image. It balances the heavy cup against the light
+ * handle: centring their outer edges instead makes the cup look pushed left.
+ */
+const CENTER = { x: 488, y: 515 };
 
 /** Fine detail closes up below about 40 px, so small icons get a sturdier cut. */
 const REGULAR = { gap: 11, handle: 40, empty: 0.17 };
@@ -205,4 +208,4 @@ write('icon.png', 1024, { background: INK, zoom: 1.35 });
 write('android-icon-foreground.png', 1024, { solid: true });
 write('android-icon-monochrome.png', 1024, { tint: WHITE, cut: { ...REGULAR, empty: 0.32 } });
 write('splash-icon.png', 512, { zoom: 1.35, solid: true });
-write('favicon.png', 64, { background: INK, zoom: 1.75, cut: SMALL, corner: 0.22 });
+write('favicon.png', 64, { background: INK, zoom: 1.5, cut: SMALL, corner: 0.22 });
